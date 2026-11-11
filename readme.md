@@ -16,7 +16,7 @@ Clipping long streams and gameplay videos by hand takes hours. ClipForge does it
 | Auto captions (Whisper) | ✅ Working |
 | Highlight prediction model | ✅ Trained |
 | Full pipeline: video in, best clips out | ✅ Working |
-| Backend server (FastAPI) | ⬜ Planned |
+| Backend server (FastAPI) | ✅ Working (jobs in memory) |
 | Web app: upload, progress, download | ⬜ Planned |
 | Prompt box ("find every police chase") | ⬜ Planned |
 | Vertical 9:16 clips for TikTok and Shorts | ⬜ Planned |
@@ -69,6 +69,7 @@ python -c "import torch; print(torch.cuda.is_available())"
 ## Project structure
 
 ```
+backend/     FastAPI server: upload a video, track the job, download clips
 pipeline/    turns a video into captioned highlight clips
 training/    collects the dataset and trains the highlight model
 models/      the trained model used by the pipeline
@@ -100,6 +101,41 @@ clips = run_pipeline("gta.mp4", num_clips=3, output_dir="output", on_progress=sh
 ```
 
 `run_pipeline` returns a list of clips, each with `start`, `peak`, `score`, and `file`. `on_progress` is optional and is called at each of the 6 steps, which is useful for a progress bar.
+
+## Backend
+
+The backend runs the pipeline for you as a background job, so a web app can upload a video, show progress, and download the clips.
+
+Install the backend packages once (inside the venv):
+
+```
+pip install -r backend/requirements.txt
+```
+
+Start the server from the project root:
+
+```
+uvicorn backend.main:app --port 8000
+```
+
+Open http://localhost:8000/docs to try every endpoint in the browser.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /jobs` | Upload a video (form fields `file` and optional `num_clips`, default 3). Returns the new job with its `id` |
+| `GET /jobs/{id}` | Job status (`queued`, `running`, `done`, `failed`), current `step` out of `total_steps`, and `message` |
+| `GET /jobs/{id}/clips/{n}` | Download clip number `n` (starts at 1) once the job is `done` |
+| `GET /jobs` | All jobs since the server started, newest first |
+
+Jobs run one at a time, so a second upload waits as `queued` until the first one finishes. Jobs are kept in memory and are forgotten when the server restarts. The uploaded video and the clips are saved in `jobs/<id>/`, which is not stored on GitHub.
+
+Test it from a second terminal:
+
+```
+curl -F "file=@gta.mp4" -F "num_clips=3" http://localhost:8000/jobs
+curl http://localhost:8000/jobs/PASTE_JOB_ID
+curl -o clip_1.mp4 http://localhost:8000/jobs/PASTE_JOB_ID/clips/1
+```
 
 ## Scripts
 
