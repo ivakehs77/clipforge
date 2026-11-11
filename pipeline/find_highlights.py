@@ -14,6 +14,7 @@ import json
 import os
 import re
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -21,6 +22,11 @@ import numpy as np
 import pandas as pd
 import whisper
 from scipy.io import wavfile
+
+try:
+    import mlx_whisper  # Apple Silicon only: runs Whisper on the GPU
+except ImportError:
+    mlx_whisper = None
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "highlight_model_final.pkl"
 CLIP_LENGTH = 30       # seconds per clip
@@ -32,6 +38,13 @@ TOTAL_STEPS = 6
 CAPTION_MIN_WORDS = 3  # captions are about 3 to 5 words long
 CAPTION_MAX_WORDS = 5
 CAPTION_MAX_GAP = 0.8  # a pause longer than this (seconds) always starts a new caption
+
+# small.en converted for Apple's MLX library. Only used for captions: MLX transcripts differ
+# from openai-whisper, which changed the features, so features always use openai-whisper base.
+MLX_CAPTION_MODEL = "mlx-community/whisper-small.en-mlx"
+# superfast was 2.9x faster than the default preset with almost the same quality (SSIM 0.994 vs 0.995),
+# and 2x faster than the Mac hardware encoder (h264_videotoolbox) on an M4
+VIDEO_CODEC = ["-c:v", "libx264", "-preset", "superfast"]
 
 HYPE = re.compile(r"\b(bro|bruh|no way|what|oh my god|omg|let'?s go|holy|yo|wait|"
                   r"dude|crazy|insane|run|shoot|cops|police|dead)\b")
@@ -71,9 +84,22 @@ def caption_chunks(words):
              "text": " ".join(w["word"].strip() for w in c)} for c in chunks]
 
 
-def write_captions(clip_audio, length, caption_model, srt_path):
-    """Caption one clip (16 kHz audio array) with short word by word chunks. Times start at 0."""
-    result = caption_model.transcribe(clip_audio, fp16=False, language="en", word_timestamps=True)
+@lru_cache(maxsize=None)
+def openai_whisper(model_name):
+    """Load an openai-whisper model once and keep it for the next calls."""
+    return whisper.load_model(model_name)
+
+
+def write_captions(clip_audio, length, srt_path):
+    """Caption one clip (16 kHz audio array) with short word by word chunks. Times start at 0.
+
+    On Apple Silicon this uses mlx-whisper on the GPU (about 2x faster), elsewhere openai-whisper.
+    """
+    options = dict(language="en", word_timestamps=True)
+    if mlx_whisper is not None:
+        result = mlx_whisper.transcribe(clip_audio, path_or_hf_repo=MLX_CAPTION_MODEL, fp16=True, **options)
+    else:
+        result = openai_whisper("small.en").transcribe(clip_audio, fp16=False, **options)
     words = [w for s in result["segments"] for w in s.get("words", [])]
     with open(srt_path, "w", encoding="utf-8") as f:
         k = 1
@@ -89,7 +115,7 @@ def cut_with_captions(video_path, start, length, srt_path, out_path):
     """Cut length seconds of video_path from start and burn in the captions."""
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,
                     "-t", str(length), "-vf", f"subtitles={srt_path}",
-                    "-c:v", "libx264", "-c:a", "aac", out_path], check=True)
+                    *VIDEO_CODEC, "-c:a", "aac", out_path], check=True)
 
 
 def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None):
@@ -123,8 +149,7 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
     # STEP 3: transcribe the full video for the features
     # (same Whisper model and settings as training/collect_speech.py: base, auto language)
     progress(3, f"Transcribing {clock(duration)} of audio with Whisper base (the slow part)")
-    whisper_model = whisper.load_model("base")
-    result = whisper_model.transcribe(audio_path, fp16=False)
+    result = openai_whisper("base").transcribe(audio_path, fp16=False)
     segments = [{"start": s["start"], "end": s["end"], "text": s["text"].strip()}
                 for s in result["segments"]]
 
@@ -191,12 +216,11 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
 
     # Captions use the more accurate small.en model, but only on each 30 second clip
     progress(6, f"Making {len(picked)} clips (captions with Whisper small.en)")
-    caption_model = whisper.load_model("small.en")
     for i, clip in enumerate(picked, 1):
         start = clip["start"]
         clip_audio = data[int(start * sr):int((start + CLIP_LENGTH) * sr)]
         srt_path = f"{output_dir}/clip_{i}.srt"
-        write_captions(clip_audio, CLIP_LENGTH, caption_model, srt_path)
+        write_captions(clip_audio, CLIP_LENGTH, srt_path)
         cut_with_captions(video_path, start, CLIP_LENGTH, srt_path, f"{output_dir}/clip_{i}.mp4")
         clip["file"] = f"{output_dir}/clip_{i}.mp4"
 
