@@ -15,7 +15,7 @@ Clipping long streams and gameplay videos by hand takes hours. ClipForge does it
 | Cut clips by time range | ✅ Working |
 | Auto captions (Whisper) | ✅ Working |
 | Highlight prediction model | ✅ Trained |
-| Full pipeline: video in, best clips out | 🔄 In progress |
+| Full pipeline: video in, best clips out | ✅ Working |
 | Backend server (FastAPI) | ⬜ Planned |
 | Web app: upload, progress, download | ⬜ Planned |
 | Prompt box ("find every police chase") | ⬜ Planned |
@@ -66,27 +66,61 @@ Check that your GPU is detected:
 python -c "import torch; print(torch.cuda.is_available())"
 ```
 
+## Project structure
+
+```
+pipeline/    turns a video into captioned highlight clips
+training/    collects the dataset and trains the highlight model
+models/      the trained model used by the pipeline
+```
+
+Run every script from the project root (the `clipforge` folder), not from inside these folders.
+
+## Making clips
+
+From the command line:
+
+```
+python pipeline/find_highlights.py gta.mp4 3
+```
+
+The number is how many clips you want (default 3). Clips, caption files, and `highlights.json` are saved to `output/`. Use `--output some_folder` to save them somewhere else.
+
+From Python code (for example the backend):
+
+```python
+from pipeline import run_pipeline
+
+def show(step, total, message):
+    print(f"{step}/{total} {message}")
+
+clips = run_pipeline("gta.mp4", num_clips=3, output_dir="output", on_progress=show)
+```
+
+`run_pipeline` returns a list of clips, each with `start`, `peak`, `score`, and `file`. `on_progress` is optional and is called at each of the 6 steps, which is useful for a progress bar.
+
 ## Scripts
 
 | Script | What it does |
 |---|---|
-| `clip_test.py` | Cuts a clip and burns in captions. Usage: `python clip_test.py video.mp4 0:10 0:40` |
-| `get_heatmap.py` | Shows the top 5 most replayed moments of a YouTube video |
-| `collect_labels.py` | Searches YouTube and saves Most Replayed data for many videos |
-| `collect_features.py` | Downloads audio and measures sound features for every moment |
-| `collect_speech.py` | Transcribes audio with Whisper and measures speech features |
-| `train_model.py` | First model (sound only, single test split) |
-| `train_model_v2.py` | Compares model versions with cross validation and saves the final model |
+| `pipeline/find_highlights.py` | Full pipeline: video in, the model picks the best moments, captioned clips out |
+| `pipeline/clip_test.py` | Cuts a clip and burns in captions. Usage: `python pipeline/clip_test.py video.mp4 0:10 0:40` |
+| `training/get_heatmap.py` | Shows the top 5 most replayed moments of a YouTube video |
+| `training/collect_labels.py` | Searches YouTube and saves Most Replayed data for many videos |
+| `training/collect_features.py` | Downloads audio and measures sound features for every moment |
+| `training/collect_speech.py` | Transcribes audio with Whisper and measures speech features |
+| `training/train_model.py` | First model (sound only, single test split) |
+| `training/train_model_v2.py` | Compares model versions with cross validation and saves the final model |
 
 ## Rebuilding the dataset
 
-The `data/` folder is not stored on GitHub because the audio files are large. To rebuild it, run these in order:
+The `data/` folder is not stored on GitHub because the audio files are large. To rebuild it, run these in order from the project root:
 
 ```
-python collect_labels.py
-python collect_features.py
-python collect_speech.py
-python train_model_v2.py
+python training/collect_labels.py
+python training/collect_features.py
+python training/collect_speech.py
+python training/train_model_v2.py
 ```
 
 `collect_features.py` and `collect_speech.py` can take a few hours. All of them can be stopped and rerun, and they continue where they left off.

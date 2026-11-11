@@ -44,21 +44,26 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 ## Files
 | File | Purpose |
 |---|---|
-| `clip_test.py` | Cut a clip by time range and burn in captions |
-| `find_highlights.py` | Full pipeline: video in, model picks top moments, captioned clips out to `output/` |
-| `get_heatmap.py` | Show top Most Replayed moments for one YouTube video |
-| `collect_labels.py` | Collect Most Replayed labels (Acer) |
-| `collect_features.py` | Sound features (Acer) |
-| `collect_speech.py` | Whisper transcripts and speech features (Acer) |
-| `train_model.py`, `train_model_v2.py` | Training and model comparison |
+| `pipeline/find_highlights.py` | Full pipeline. `run_pipeline(video_path, num_clips, output_dir, on_progress)` returns the picked clips; also runs from the command line |
+| `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline` |
+| `pipeline/clip_test.py` | Cut a clip by time range and burn in captions |
+| `training/get_heatmap.py` | Show top Most Replayed moments for one YouTube video |
+| `training/collect_labels.py` | Collect Most Replayed labels (Acer) |
+| `training/collect_features.py` | Sound features (Acer) |
+| `training/collect_speech.py` | Whisper transcripts and speech features (Acer) |
+| `training/train_model.py`, `training/train_model_v2.py` | Training and model comparison |
 | `models/` | Trained model (committed to Git) |
+
+Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
+
+`on_progress` is called as `on_progress(step, total_steps, message)` at each of the 6 steps.
 
 `data/` and `output/` are gitignored. Never commit videos, audio, or `venv/`.
 
-## Planned folder structure
-Move toward a monorepo:
+## Folder structure
+Monorepo:
 ```
-training/   pipeline/   models/   backend/   frontend/
+training/   pipeline/   models/   backend/ (planned)   frontend/ (planned)
 ```
 
 ## Team workflow
@@ -67,8 +72,8 @@ training/   pipeline/   models/   backend/   frontend/
 * Small commits with clear messages
 
 ## Roadmap
-1. Pipeline: video in, best clips with captions out (in progress, `find_highlights.py`)
-2. Reorganize into folders
+1. Pipeline: video in, best clips with captions out (done, `pipeline/find_highlights.py`)
+2. Reorganize into folders (done)
 3. FastAPI backend: upload video, job status, download clips (Teammate 2)
 4. React frontend: upload page, progress page, results page (Teammate 3)
 5. Prompt box: an LLM reads the transcript and returns timestamps
