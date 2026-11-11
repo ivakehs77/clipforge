@@ -71,6 +71,27 @@ def caption_chunks(words):
              "text": " ".join(w["word"].strip() for w in c)} for c in chunks]
 
 
+def write_captions(clip_audio, length, caption_model, srt_path):
+    """Caption one clip (16 kHz audio array) with short word by word chunks. Times start at 0."""
+    result = caption_model.transcribe(clip_audio, fp16=False, language="en", word_timestamps=True)
+    words = [w for s in result["segments"] for w in s.get("words", [])]
+    with open(srt_path, "w", encoding="utf-8") as f:
+        k = 1
+        for c in caption_chunks(words):
+            if c["start"] >= length:
+                continue
+            b = min(c["end"], length)
+            f.write(f"{k}\n{srt_time(c['start'])} --> {srt_time(b)}\n{c['text']}\n\n")
+            k += 1
+
+
+def cut_with_captions(video_path, start, length, srt_path, out_path):
+    """Cut length seconds of video_path from start and burn in the captions."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,
+                    "-t", str(length), "-vf", f"subtitles={srt_path}",
+                    "-c:v", "libx264", "-c:a", "aac", out_path], check=True)
+
+
 def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None):
     """Find the best moments in video_path and cut captioned clips into output_dir.
 
@@ -174,23 +195,9 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
     for i, clip in enumerate(picked, 1):
         start = clip["start"]
         clip_audio = data[int(start * sr):int((start + CLIP_LENGTH) * sr)]
-        result = caption_model.transcribe(clip_audio, fp16=False, language="en", word_timestamps=True)
-        words = [w for s in result["segments"] for w in s.get("words", [])]
-        captions = caption_chunks(words)
-
         srt_path = f"{output_dir}/clip_{i}.srt"
-        with open(srt_path, "w", encoding="utf-8") as f:
-            k = 1
-            for c in captions:
-                if c["start"] >= CLIP_LENGTH:
-                    continue
-                b = min(c["end"], CLIP_LENGTH)
-                f.write(f"{k}\n{srt_time(c['start'])} --> {srt_time(b)}\n{c['text']}\n\n")
-                k += 1
-
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,
-                        "-t", str(CLIP_LENGTH), "-vf", f"subtitles={srt_path}",
-                        "-c:v", "libx264", "-c:a", "aac", f"{output_dir}/clip_{i}.mp4"], check=True)
+        write_captions(clip_audio, CLIP_LENGTH, caption_model, srt_path)
+        cut_with_captions(video_path, start, CLIP_LENGTH, srt_path, f"{output_dir}/clip_{i}.mp4")
         clip["file"] = f"{output_dir}/clip_{i}.mp4"
 
     with open(f"{output_dir}/highlights.json", "w") as f:

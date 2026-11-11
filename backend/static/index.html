@@ -48,6 +48,40 @@
   h2 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; overflow-wrap: anywhere; }
 
+  /* Mode tabs */
+  .tabs {
+    display: flex; gap: 4px; padding: 4px; margin-bottom: 24px; border-radius: 12px;
+    background: #0d0f16; border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; appearance: none; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer;
+    font: inherit; font-weight: 600; color: var(--muted); background: transparent;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: color .15s, background .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected=true] {
+    color: white; background: linear-gradient(135deg, rgba(124, 92, 255, .9), rgba(91, 140, 255, .9));
+    box-shadow: 0 4px 14px rgba(124, 92, 255, .3);
+  }
+  .tab:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .card { padding: 20px; }
+    .tab { padding: 10px 6px; gap: 6px; font-size: 14px; white-space: nowrap; }
+  }
+
+  /* Manual times */
+  .times { flex: 1; min-width: 240px; }
+  .times-row { display: flex; align-items: flex-end; gap: 12px; }
+  .times label { flex: 1; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+  .times input {
+    width: 100%; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
+    background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none;
+  }
+  .times input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 92, 255, .25); }
+  .times input.invalid { border-color: var(--bad); }
+  .times .to { color: var(--muted); padding-bottom: 11px; }
+  .times-hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+
   /* Upload */
   .drop {
     border: 1.5px dashed var(--border); border-radius: 14px; padding: 40px 16px;
@@ -155,8 +189,18 @@
 
   <!-- 1. Upload -->
   <section id="upload-view" class="card">
+    <div class="tabs" role="tablist" aria-label="Clipping mode">
+      <button class="tab" role="tab" id="tab-ai" data-mode="ai" aria-selected="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        AI Highlights
+      </button>
+      <button class="tab" role="tab" id="tab-manual" data-mode="manual" aria-selected="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
+        Manual Clip
+      </button>
+    </div>
     <h2>Upload a video</h2>
-    <p class="sub">The model listens for the loudest, most hyped moments and cuts them into captioned clips.</p>
+    <p id="mode-sub" class="sub">The model listens for the loudest, most hyped moments and cuts them into captioned clips.</p>
     <div id="drop" class="drop" role="button" tabindex="0">
       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <strong id="drop-title">Drop your gameplay video here</strong>
@@ -165,13 +209,22 @@
     <input id="file" type="file" accept=".mp4,.mov,.mkv,.webm,video/*" hidden>
     <p id="hint" class="hint"></p>
     <div class="row">
-      <div class="count">
+      <div id="ai-fields" class="count">
         <label for="count">How many clips <output id="count-out">3</output></label>
         <input id="count" type="range" min="1" max="10" value="3">
       </div>
+      <div id="manual-fields" class="times" hidden>
+        <div class="times-row">
+          <label>Start <input id="start-time" type="text" inputmode="numeric" placeholder="4:00" autocomplete="off" spellcheck="false"></label>
+          <span class="to">to</span>
+          <label>End <input id="end-time" type="text" inputmode="numeric" placeholder="7:00" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <p class="times-hint">Use minutes:seconds or hours:minutes:seconds, like 4:00, 04:00, or 1:04:00</p>
+      </div>
       <button id="start" class="btn" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-        Find highlights
+        <svg id="icon-ai" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        <svg id="icon-manual" hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
+        <span id="start-label">Find highlights</span>
       </button>
     </div>
   </section>
@@ -180,7 +233,7 @@
   <section id="progress-view" class="card" hidden>
     <div class="top">
       <div>
-        <h2>Finding highlights</h2>
+        <h2 id="progress-title">Finding highlights</h2>
         <p id="job-file" class="sub"></p>
       </div>
       <span id="pill" class="pill uploading">Uploading</span>
@@ -193,7 +246,7 @@
     <ol id="steps" class="steps"></ol>
     <div id="error" class="error" hidden>
       <p id="error-text"></p>
-      <button class="btn ghost" data-action="reset">Try another video</button>
+      <button id="back" class="btn ghost">Go back</button>
     </div>
   </section>
 
@@ -201,7 +254,7 @@
   <section id="results-view" hidden>
     <div class="results-head">
       <div>
-        <h2>Your clips are ready</h2>
+        <h2 id="results-title">Your clips are ready</h2>
         <p id="results-sub" class="sub" style="margin:0"></p>
       </div>
       <button class="btn ghost" data-action="reset">Clip another video</button>
@@ -215,9 +268,25 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const VIDEO_TYPES = [".mp4", ".mov", ".mkv", ".webm"];
-const STEP_NAMES = ["Extracting audio", "Measuring loudness", "Transcribing speech",
-                    "Measuring sections", "Scoring moments", "Making clips"];
+const MODES = {
+  ai: {
+    sub: "The model listens for the loudest, most hyped moments and cuts them into captioned clips.",
+    button: "Find highlights",
+    progress: "Finding highlights",
+    steps: ["Extracting audio", "Measuring loudness", "Transcribing speech",
+            "Measuring sections", "Scoring moments", "Making clips"],
+  },
+  manual: {
+    sub: "Type a start and end time to get exactly that part of the video, with word by word captions.",
+    button: "Make clip",
+    progress: "Making your clip",
+    steps: ["Extracting audio", "Transcribing captions", "Cutting the clip"],
+  },
+};
+const TIME_FORMAT = /^(?:(\d+):)?(\d+):(\d{2})$/;
+let mode = "ai";
 let chosenFile = null;
+let videoLength = null; // seconds, read from the chosen file when the browser can
 let pollTimer = null;
 let clockTimer = null;
 
@@ -250,6 +319,61 @@ function chooseFile(file) {
   $("drop-title").className = "file-chosen";
   $("drop-sub").textContent = `${fileSize(file.size)} · click to choose a different file`;
   $("start").disabled = false;
+  readVideoLength(file);
+}
+
+function readVideoLength(file) {
+  videoLength = null;
+  const probe = document.createElement("video");
+  const url = URL.createObjectURL(file);
+  probe.preload = "metadata";
+  probe.onloadedmetadata = () => {
+    if (chosenFile === file && isFinite(probe.duration)) {
+      videoLength = probe.duration;
+      $("drop-sub").textContent = `${fileSize(file.size)} · ${clock(videoLength)} long · click to choose a different file`;
+    }
+    URL.revokeObjectURL(url);
+  };
+  probe.onerror = () => URL.revokeObjectURL(url); // some formats (like MKV) can't be read here, the server still checks
+  probe.src = url;
+}
+
+function setMode(next) {
+  mode = next;
+  for (const tab of document.querySelectorAll(".tab")) {
+    tab.setAttribute("aria-selected", String(tab.dataset.mode === mode));
+  }
+  $("mode-sub").textContent = MODES[mode].sub;
+  $("start-label").textContent = MODES[mode].button;
+  $("icon-ai").toggleAttribute("hidden", mode !== "ai"); // SVG elements have no .hidden property
+  $("icon-manual").toggleAttribute("hidden", mode !== "manual");
+  $("ai-fields").hidden = mode !== "ai";
+  $("manual-fields").hidden = mode !== "manual";
+  $("hint").textContent = "";
+}
+
+function parseTime(text) {
+  const m = text.trim().match(TIME_FORMAT);
+  if (!m) return null;
+  const hours = Number(m[1] || 0), minutes = Number(m[2]), seconds = Number(m[3]);
+  if (seconds >= 60 || (m[1] !== undefined && minutes >= 60)) return null;
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+// Returns a message if the times are not usable, or "" if they are fine
+function checkTimes() {
+  const start = parseTime($("start-time").value);
+  const end = parseTime($("end-time").value);
+  $("start-time").classList.toggle("invalid", start === null);
+  $("end-time").classList.toggle("invalid", end === null || (start !== null && end <= start));
+  if (start === null) return "Enter the start time like 4:00, 04:00, or 1:04:00.";
+  if (end === null) return "Enter the end time like 7:00, 07:00, or 1:07:00.";
+  if (end <= start) return "The end time must be after the start time.";
+  if (videoLength !== null && end > Math.floor(videoLength) + 1) {
+    $("end-time").classList.add("invalid");
+    return `This video is only ${clock(videoLength)} long.`;
+  }
+  return "";
 }
 
 $("drop").addEventListener("click", () => $("file").click());
@@ -271,11 +395,17 @@ $("count").addEventListener("input", updateCount);
 updateCount();
 $("start").addEventListener("click", upload);
 document.querySelectorAll("[data-action=reset]").forEach((b) => b.addEventListener("click", reset));
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setMode(t.dataset.mode)));
+for (const id of ["start-time", "end-time"]) {
+  $(id).addEventListener("input", () => { $(id).classList.remove("invalid"); $("hint").textContent = ""; });
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("start").disabled) upload(); });
+}
+$("back").addEventListener("click", backToUpload);
 
 /* ---------- Progress view ---------- */
 
-function renderSteps(step, status) {
-  $("steps").replaceChildren(...STEP_NAMES.map((name, i) => {
+function renderSteps(step, status, jobMode) {
+  $("steps").replaceChildren(...MODES[jobMode].steps.map((name, i) => {
     const n = i + 1;
     const li = document.createElement("li");
     const finished = status === "done" || n < step;
@@ -301,17 +431,32 @@ function setBar(percent, animate) {
 }
 
 function upload() {
+  if (mode === "manual") {
+    const problem = checkTimes();
+    if (problem) {
+      $("hint").textContent = problem;
+      return;
+    }
+  }
+  $("hint").textContent = "";
   showView("progress");
   $("error").hidden = true;
+  $("progress-title").textContent = MODES[mode].progress;
   $("job-file").textContent = chosenFile.name;
   $("elapsed").textContent = "";
   setStatus("uploading", "Uploading");
   setBar(0, true);
-  renderSteps(0, "queued");
+  renderSteps(0, "queued", mode);
 
   const form = new FormData();
   form.append("file", chosenFile);
-  form.append("num_clips", $("count").value);
+  form.append("mode", mode);
+  if (mode === "ai") {
+    form.append("num_clips", $("count").value);
+  } else {
+    form.append("start", $("start-time").value.trim());
+    form.append("end", $("end-time").value.trim());
+  }
 
   const xhr = new XMLHttpRequest();
   xhr.open("POST", "/jobs");
@@ -328,6 +473,7 @@ function upload() {
       history.replaceState(null, "", "#job=" + body.id);
       track(body.id);
     } else {
+      $("message").textContent = "The server did not accept this upload";
       showError(typeof body.detail === "string" ? body.detail : "The upload was rejected.");
     }
   };
@@ -356,6 +502,7 @@ function track(jobId) {
 }
 
 function updateProgress(job) {
+  $("progress-title").textContent = MODES[job.mode].progress;
   $("job-file").textContent = job.filename;
   const running = job.status === "running";
   if (job.status === "queued") {
@@ -369,7 +516,7 @@ function updateProgress(job) {
     const pct = job.status === "done" ? 100 : ((job.step - 0.5) / job.total_steps) * 100;
     setBar(Math.max(pct, 2), running);
   }
-  renderSteps(job.step, job.status);
+  renderSteps(job.step, job.status, job.mode);
 
   const started = Date.parse(job.created_at);
   const ended = job.finished_at ? Date.parse(job.finished_at) : null;
@@ -393,7 +540,11 @@ function showResults(job) {
   stopTimers();
   showView("results");
   const n = job.clips.length;
-  $("results-sub").textContent = `${n} clip${n === 1 ? "" : "s"} from ${job.filename}`;
+  const manual = job.mode === "manual";
+  $("results-title").textContent = manual ? "Your clip is ready" : "Your clips are ready";
+  $("results-sub").textContent = manual && n
+    ? `${clock(job.clips[0].start)} to ${clock(job.clips[0].end)} from ${job.filename}`
+    : `${n} clip${n === 1 ? "" : "s"} from ${job.filename}`;
   $("grid").replaceChildren(...job.clips.map((clip) => {
     const card = document.createElement("article");
     card.className = "clip";
@@ -410,15 +561,18 @@ function showResults(job) {
     meta.className = "meta";
     const title = document.createElement("div");
     const h3 = document.createElement("h3");
-    h3.textContent = `Clip ${clip.number}`;
+    h3.textContent = manual ? "Manual clip" : `Clip ${clip.number}`;
     const time = document.createElement("div");
     time.className = "time";
     time.textContent = `${clock(clip.start)} to ${clock(clip.end)}`;
     title.append(h3, time);
-    const score = document.createElement("span");
-    score.className = "score";
-    score.textContent = `score ${clip.score.toFixed(2)}`;
-    meta.append(title, score);
+    meta.append(title);
+    if (clip.score !== null) {
+      const score = document.createElement("span");
+      score.className = "score";
+      score.textContent = `score ${clip.score.toFixed(2)}`;
+      meta.append(score);
+    }
 
     const download = document.createElement("a");
     download.className = "btn";
@@ -440,10 +594,18 @@ function stopTimers() {
   clearInterval(clockTimer);
 }
 
+// After an error: back to the upload screen, keeping the chosen file and times so they can be fixed
+function backToUpload() {
+  stopTimers();
+  history.replaceState(null, "", location.pathname);
+  showView("upload");
+}
+
 function reset() {
   stopTimers();
   history.replaceState(null, "", location.pathname);
   chosenFile = null;
+  videoLength = null;
   $("file").value = "";
   $("drop-title").textContent = "Drop your gameplay video here";
   $("drop-title").className = "";
