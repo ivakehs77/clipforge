@@ -19,6 +19,7 @@ This is a team project for CS 4398 Software Engineering at Texas State (Fall 202
 * Python 3.11 venv inside the project: `source venv/bin/activate`
 * FFmpeg installed from the `homebrew-ffmpeg/ffmpeg` tap because it needs libass for the `subtitles` filter. The default Homebrew FFmpeg does not have it.
 * Packages: openai-whisper, yt-dlp, numpy, scipy, pandas, scikit-learn, joblib
+* Backend packages: `pip install -r backend/requirements.txt` (fastapi, uvicorn, python-multipart)
 
 ## How the highlight model works
 1. **Labels:** YouTube "Most Replayed" heatmaps from 103 GTA videos (100 sections per video, 10,300 rows), collected with yt-dlp.
@@ -44,6 +45,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 ## Files
 | File | Purpose |
 |---|---|
+| `backend/main.py` | FastAPI server. Run with `uvicorn backend.main:app --port 8000`, try it at `/docs` |
 | `pipeline/find_highlights.py` | Full pipeline. `run_pipeline(video_path, num_clips, output_dir, on_progress)` returns the picked clips; also runs from the command line |
 | `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline` |
 | `pipeline/clip_test.py` | Cut a clip by time range and burn in captions |
@@ -62,12 +64,18 @@ The pipeline uses two Whisper models on purpose:
 * **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Do not change this unless you retrain the model on new transcripts.
 * **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video. It uses `word_timestamps=True`, and `caption_chunks` groups the words into captions of about 3 to 5 words that appear exactly when they are spoken (a pause over 0.8 s or the end of a sentence starts a new caption).
 
-`data/` and `output/` are gitignored. Never commit videos, audio, or `venv/`.
+## Backend
+* `POST /jobs` (upload `file`, optional `num_clips`), `GET /jobs/{id}` (status and step), `GET /jobs/{id}/clips/{n}` (download), `GET /jobs` (list).
+* Job status is `queued`, `running`, `done`, or `failed`. `step` and `message` come from `on_progress`.
+* Jobs are stored in a Python dict (no database yet), so they are lost when the server restarts. Files go in `jobs/<id>/` (input video plus `clips/`).
+* One worker thread runs one job at a time on purpose, because Whisper uses the whole CPU.
+
+`data/`, `output/`, and `jobs/` are gitignored. Never commit videos, audio, or `venv/`.
 
 ## Folder structure
 Monorepo:
 ```
-training/   pipeline/   models/   backend/ (planned)   frontend/ (planned)
+training/   pipeline/   models/   backend/   frontend/ (planned)
 ```
 
 ## Team workflow
@@ -78,7 +86,7 @@ training/   pipeline/   models/   backend/ (planned)   frontend/ (planned)
 ## Roadmap
 1. Pipeline: video in, best clips with captions out (done, `pipeline/find_highlights.py`)
 2. Reorganize into folders (done)
-3. FastAPI backend: upload video, job status, download clips (Teammate 2)
+3. FastAPI backend: upload video, job status, download clips (basic version done in `backend/main.py`, jobs in memory)
 4. React frontend: upload page, progress page, results page (Teammate 3)
 5. Prompt box: an LLM reads the transcript and returns timestamps
 6. Vertical 9:16 clips and caption styles

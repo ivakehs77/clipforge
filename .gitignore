@@ -8,4 +8,5 @@ data/videos/
 data/labels/
 data/
 output/
+jobs/
 .DS_Store
