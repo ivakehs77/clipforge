@@ -77,10 +77,11 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
     db = 20 * np.log10(rms)
     duration = len(data) / sr
 
-    # STEP 3: transcribe once with Whisper
-    progress(3, f"Transcribing {clock(duration)} of audio with Whisper (the slow part)")
-    whisper_model = whisper.load_model("small.en")
-    result = whisper_model.transcribe(audio_path, fp16=False, language="en")
+    # STEP 3: transcribe the full video for the features
+    # (same Whisper model and settings as training/collect_speech.py: base, auto language)
+    progress(3, f"Transcribing {clock(duration)} of audio with Whisper base (the slow part)")
+    whisper_model = whisper.load_model("base")
+    result = whisper_model.transcribe(audio_path, fp16=False)
     segments = [{"start": s["start"], "end": s["end"], "text": s["text"].strip()}
                 for s in result["segments"]]
 
@@ -125,7 +126,8 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
         prev = mean
 
     df = pd.DataFrame(rows)
-    df["talk_z"] = (df.words_per_sec - df.words_per_sec.mean()) / (df.words_per_sec.std() + 1e-9)
+    # ddof=0 is the plain standard deviation, the same formula training used
+    df["talk_z"] = (df.words_per_sec - df.words_per_sec.mean()) / (df.words_per_sec.std(ddof=0) + 1e-9)
 
     # STEP 5: the model scores every section
     progress(5, "Scoring every moment with the model")
@@ -144,19 +146,22 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
             break
     picked.sort(key=lambda p: p["start"])
 
-    progress(6, f"Making {len(picked)} clips")
+    # Captions use the more accurate small.en model, but only on each 30 second clip
+    progress(6, f"Making {len(picked)} clips (captions with Whisper small.en)")
+    caption_model = whisper.load_model("small.en")
     for i, clip in enumerate(picked, 1):
-        start, end = clip["start"], clip["start"] + CLIP_LENGTH
+        start = clip["start"]
+        clip_audio = data[int(start * sr):int((start + CLIP_LENGTH) * sr)]
+        captions = caption_model.transcribe(clip_audio, fp16=False, language="en")["segments"]
 
         srt_path = f"{output_dir}/clip_{i}.srt"
         with open(srt_path, "w", encoding="utf-8") as f:
             k = 1
-            for s in segments:
-                if s["end"] <= start or s["start"] >= end:
+            for s in captions:
+                if s["start"] >= CLIP_LENGTH:
                     continue
-                a = max(s["start"] - start, 0)
-                b = min(s["end"] - start, CLIP_LENGTH)
-                f.write(f"{k}\n{srt_time(a)} --> {srt_time(b)}\n{s['text']}\n\n")
+                b = min(s["end"], CLIP_LENGTH)
+                f.write(f"{k}\n{srt_time(s['start'])} --> {srt_time(b)}\n{s['text'].strip()}\n\n")
                 k += 1
 
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,

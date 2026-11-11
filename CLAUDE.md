@@ -58,6 +58,10 @@ Run all scripts from the project root, for example `python pipeline/find_highlig
 
 `on_progress` is called as `on_progress(step, total_steps, message)` at each of the 6 steps.
 
+The pipeline uses two Whisper models on purpose:
+* **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Do not change this unless you retrain the model on new transcripts.
+* **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video.
+
 `data/` and `output/` are gitignored. Never commit videos, audio, or `venv/`.
 
 ## Folder structure

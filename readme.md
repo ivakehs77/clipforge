@@ -86,6 +86,8 @@ python pipeline/find_highlights.py gta.mp4 3
 
 The number is how many clips you want (default 3). Clips, caption files, and `highlights.json` are saved to `output/`. Use `--output some_folder` to save them somewhere else.
 
+The full video is transcribed with Whisper `base`, the same model used to build the training data, so the model sees the same kind of features it learned from. Captions are made with the more accurate Whisper `small.en`, but only for the picked clips.
+
 From Python code (for example the backend):
 
 ```python
