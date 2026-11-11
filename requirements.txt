@@ -1,0 +1,12 @@
+# Python packages for the pipeline and the backend: pip install -r requirements.txt
+# Versions are pinned so everyone gets the same results. The trained model file needs scikit-learn 1.9.1.
+# PyTorch comes with openai-whisper. For an NVIDIA GPU (the Acer), install the CUDA build of torch first (see readme.md).
+openai-whisper==20250625
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.1
+scikit-learn==1.9.1
+joblib==1.6.0
+yt-dlp==2026.10.26
+mlx-whisper==0.4.3; sys_platform == "darwin" and platform_machine == "arm64"
+-r backend/requirements.txt

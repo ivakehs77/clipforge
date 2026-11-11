@@ -10,3 +10,8 @@ data/
 output/
 jobs/
 .DS_Store
+*.webm
+node_modules/
+frontend/dist/
+.env
+.env.*
