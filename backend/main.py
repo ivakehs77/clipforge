@@ -24,6 +24,7 @@ from pipeline.find_highlights import CLIP_LENGTH
 
 ROOT = Path(__file__).resolve().parent.parent
 JOBS_DIR = ROOT / "jobs"
+DEMO_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm"}
 MAX_CLIPS = 10
 
@@ -88,6 +89,12 @@ def process(job_id):
         job["status"] = "failed"
         job["error"] = f"{type(e).__name__}: {e}"
     job["finished_at"] = now()
+
+
+@app.get("/", include_in_schema=False)
+def demo_page():
+    """Simple demo web page (the real React frontend will replace it)."""
+    return FileResponse(DEMO_PAGE)
 
 
 @app.post("/jobs", status_code=201)

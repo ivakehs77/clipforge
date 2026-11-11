@@ -46,6 +46,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | File | Purpose |
 |---|---|
 | `backend/main.py` | FastAPI server. Run with `uvicorn backend.main:app --port 8000`, try it at `/docs` |
+| `backend/static/index.html` | Demo web page served at `/` (plain HTML, CSS, and JS in one file, no build step). Temporary until the React frontend |
 | `pipeline/find_highlights.py` | Full pipeline. `run_pipeline(video_path, num_clips, output_dir, on_progress)` returns the picked clips; also runs from the command line |
 | `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline` |
 | `pipeline/clip_test.py` | Cut a clip by time range and burn in captions |
