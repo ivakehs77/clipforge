@@ -7,3 +7,5 @@ __pycache__/
 data/videos/
 data/labels/
 data/
+output/
+.DS_Store
