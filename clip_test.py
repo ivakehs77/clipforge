@@ -24,8 +24,8 @@ subprocess.run(
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Step 2: making captions on {device}...")
-model = whisper.load_model("small", device=device)
-result = model.transcribe("clip.mp4", fp16=False)
+model = whisper.load_model("small.en", device=device)
+result = model.transcribe("clip.mp4", fp16=False, language="en")
 
 with open("clip.srt", "w", encoding="utf-8") as f:
     for i, seg in enumerate(result["segments"], start=1):
