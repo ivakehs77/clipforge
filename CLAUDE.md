@@ -96,5 +96,7 @@ training/   pipeline/   models/   backend/   frontend/ (planned)
 4. React frontend: upload page, progress page, results page (Teammate 3)
 5. Prompt box: an LLM reads the transcript and returns timestamps
 6. Vertical 9:16 clips and caption styles
-7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model
+7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model, skip cutscenes when picking AI highlights
+   * **Cutscenes need a better signal (paused).** In `gta.mp4` and `test.mp4`, GTA V cutscenes fill the whole frame with no black bars, and the minimap is hidden (turned off, or covered by a webcam). So black bar checks (FFmpeg cropdetect) and HUD checks would not find them.
+   * A good later option: a pretrained image model like CLIP that labels keyframes as "cutscene" or "gameplay" without training our own classifier. Reading only keyframes (`ffmpeg -skip_frame nokey`) takes about 4 s for the 35 minute `gta.mp4` (about one frame every 5 s, so about 4 per section).
 8. Tests, deployment, demo
