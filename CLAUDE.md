@@ -48,7 +48,8 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `backend/main.py` | FastAPI server. Run with `uvicorn backend.main:app --port 8000`, try it at `/docs` |
 | `backend/static/index.html` | Demo web page served at `/` (plain HTML, CSS, and JS in one file, no build step). Temporary until the React frontend |
 | `pipeline/find_highlights.py` | Full pipeline. `run_pipeline(video_path, num_clips, output_dir, on_progress)` returns the picked clips; also runs from the command line |
-| `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline` |
+| `pipeline/manual_clip.py` | Manual mode. `make_clip(video_path, start, end, output_dir, on_progress)` cuts an exact range (seconds) with the same captions. `parse_time` turns `4:00`, `04:00`, or `1:04:00` into seconds |
+| `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline, make_clip, parse_time` |
 | `pipeline/clip_test.py` | Cut a clip by time range and burn in captions |
 | `training/get_heatmap.py` | Show top Most Replayed moments for one YouTube video |
 | `training/collect_labels.py` | Collect Most Replayed labels (Acer) |
@@ -59,14 +60,18 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 
 Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
 
-`on_progress` is called as `on_progress(step, total_steps, message)` at each of the 6 steps.
+`on_progress` is called as `on_progress(step, total_steps, message)` at each step (6 steps for AI mode, 3 for manual mode).
+
+Both modes caption and cut clips with the same helpers in `find_highlights.py`: `write_captions` and `cut_with_captions`. Change captions there so both modes stay the same.
 
 The pipeline uses two Whisper models on purpose:
 * **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Do not change this unless you retrain the model on new transcripts.
 * **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video. It uses `word_timestamps=True`, and `caption_chunks` groups the words into captions of about 3 to 5 words that appear exactly when they are spoken (a pause over 0.8 s or the end of a sentence starts a new caption).
 
 ## Backend
-* `POST /jobs` (upload `file`, optional `num_clips`), `GET /jobs/{id}` (status and step), `GET /jobs/{id}/clips/{n}` (download), `GET /jobs` (list).
+* `POST /jobs` (upload `file`, `mode` = `ai` with optional `num_clips`, or `manual` with `start` and `end` like `4:00`), `GET /jobs/{id}` (status and step), `GET /jobs/{id}/clips/{n}` (download), `GET /jobs` (list).
+* Manual times are checked before the job starts: bad format, end before start, or end past the video length all return 400 with a plain message.
+* The demo page has two tabs, AI Highlights and Manual Clip.
 * Job status is `queued`, `running`, `done`, or `failed`. `step` and `message` come from `on_progress`.
 * Jobs are stored in a Python dict (no database yet), so they are lost when the server restarts. Files go in `jobs/<id>/` (input video plus `clips/`).
 * One worker thread runs one job at a time on purpose, because Whisper uses the whole CPU.

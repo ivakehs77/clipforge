@@ -118,13 +118,13 @@ Start the server from the project root:
 uvicorn backend.main:app --port 8000
 ```
 
-Open http://localhost:8000 for the demo web page: upload a video, pick how many clips, watch the progress through the 6 steps, then play or download the clips. If you refresh while a job runs, the page picks it up again. This page is a quick demo, the real React frontend will replace it.
+Open http://localhost:8000 for the demo web page. It has two tabs: **AI Highlights** (pick how many clips and let the model choose) and **Manual Clip** (type a start and end time like 4:00 to 7:00). Both cut clips with the same short word by word captions. Watch the progress, then play or download the clips. If you refresh while a job runs, the page picks it up again. This page is a quick demo, the real React frontend will replace it.
 
 Open http://localhost:8000/docs to try every endpoint in the browser.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /jobs` | Upload a video (form fields `file` and optional `num_clips`, default 3). Returns the new job with its `id` |
+| `POST /jobs` | Upload a video (form field `file`) and start a job. Returns the new job with its `id`. With `mode=ai` (default) the model picks `num_clips` clips (default 3). With `mode=manual` you get exactly the part from `start` to `end`, for example `start=4:00` and `end=7:00` (`04:00` and `1:04:00` work too) |
 | `GET /jobs/{id}` | Job status (`queued`, `running`, `done`, `failed`), current `step` out of `total_steps`, and `message` |
 | `GET /jobs/{id}/clips/{n}` | Download clip number `n` (starts at 1) once the job is `done` |
 | `GET /jobs` | All jobs since the server started, newest first |
@@ -135,6 +135,7 @@ Test it from a second terminal:
 
 ```
 curl -F "file=@gta.mp4" -F "num_clips=3" http://localhost:8000/jobs
+curl -F "file=@gta.mp4" -F "mode=manual" -F "start=4:00" -F "end=7:00" http://localhost:8000/jobs
 curl http://localhost:8000/jobs/PASTE_JOB_ID
 curl -o clip_1.mp4 http://localhost:8000/jobs/PASTE_JOB_ID/clips/1
 ```
@@ -144,6 +145,7 @@ curl -o clip_1.mp4 http://localhost:8000/jobs/PASTE_JOB_ID/clips/1
 | Script | What it does |
 |---|---|
 | `pipeline/find_highlights.py` | Full pipeline: video in, the model picks the best moments, captioned clips out |
+| `pipeline/manual_clip.py` | Cuts an exact time range with the same word by word captions (`make_clip`, `parse_time`) |
 | `pipeline/clip_test.py` | Cuts a clip and burns in captions. Usage: `python pipeline/clip_test.py video.mp4 0:10 0:40` |
 | `training/get_heatmap.py` | Shows the top 5 most replayed moments of a YouTube video |
 | `training/collect_labels.py` | Searches YouTube and saves Most Replayed data for many videos |
