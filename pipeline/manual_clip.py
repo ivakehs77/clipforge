@@ -11,7 +11,6 @@ import re
 import subprocess
 
 import numpy as np
-import whisper
 from scipy.io import wavfile
 
 from .find_highlights import clock, cut_with_captions, write_captions
@@ -64,9 +63,8 @@ def make_clip(video_path, start, end, output_dir="output", on_progress=None):
 
     # STEP 2: captions with small.en, same as the AI highlight clips
     progress(2, "Transcribing captions with Whisper small.en")
-    caption_model = whisper.load_model("small.en")
     srt_path = f"{output_dir}/clip_1.srt"
-    write_captions(data, length, caption_model, srt_path)
+    write_captions(data, length, srt_path)
 
     # STEP 3: cut the video and burn in the captions
     progress(3, "Cutting the clip")

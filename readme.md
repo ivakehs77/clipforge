@@ -44,7 +44,9 @@ The final model ignores *where* a moment is in the video and predicts highlights
 
 ## Tech stack
 
-Python, FFmpeg, OpenAI Whisper, PyTorch (CUDA), scikit-learn, pandas, yt-dlp. Planned: FastAPI, React.
+Python, FFmpeg, OpenAI Whisper, MLX Whisper (Apple Silicon, captions only), PyTorch (CUDA), scikit-learn, pandas, yt-dlp, FastAPI. Planned: React.
+
+On a Mac with Apple Silicon, also run `pip install mlx-whisper` to make captions about 2x faster. Everything still works without it.
 
 ## Setup (Windows)
 
@@ -87,7 +89,7 @@ python pipeline/find_highlights.py gta.mp4 3
 
 The number is how many clips you want (default 3). Clips, caption files, and `highlights.json` are saved to `output/`. Use `--output some_folder` to save them somewhere else.
 
-The full video is transcribed with Whisper `base`, the same model used to build the training data, so the model sees the same kind of features it learned from. Captions are made with the more accurate Whisper `small.en`, but only for the picked clips. They use word timestamps, so each caption is a short chunk of 3 to 5 words that appears exactly when those words are spoken.
+The full video is transcribed with Whisper `base`, the same model used to build the training data, so the model sees the same kind of features it learned from. Captions are made with the more accurate Whisper `small.en`, but only for the picked clips (on Apple Silicon with MLX Whisper, which runs on the GPU). They use word timestamps, so each caption is a short chunk of 3 to 5 words that appears exactly when those words are spoken.
 
 From Python code (for example the backend):
 

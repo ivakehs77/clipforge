@@ -20,6 +20,7 @@ This is a team project for CS 4398 Software Engineering at Texas State (Fall 202
 * FFmpeg installed from the `homebrew-ffmpeg/ffmpeg` tap because it needs libass for the `subtitles` filter. The default Homebrew FFmpeg does not have it.
 * Packages: openai-whisper, yt-dlp, numpy, scipy, pandas, scikit-learn, joblib
 * Backend packages: `pip install -r backend/requirements.txt` (fastapi, uvicorn, python-multipart)
+* Mac only: `pip install mlx-whisper` makes captions about 2x faster (runs Whisper on the GPU). Without it the pipeline still works with openai-whisper.
 
 ## How the highlight model works
 1. **Labels:** YouTube "Most Replayed" heatmaps from 103 GTA videos (100 sections per video, 10,300 rows), collected with yt-dlp.
@@ -65,8 +66,9 @@ Run all scripts from the project root, for example `python pipeline/find_highlig
 Both modes caption and cut clips with the same helpers in `find_highlights.py`: `write_captions` and `cut_with_captions`. Change captions there so both modes stay the same.
 
 The pipeline uses two Whisper models on purpose:
-* **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Do not change this unless you retrain the model on new transcripts.
-* **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video. It uses `word_timestamps=True`, and `caption_chunks` groups the words into captions of about 3 to 5 words that appear exactly when they are spoken (a pause over 0.8 s or the end of a sentence starts a new caption).
+* **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Always openai-whisper with `fp16=False`. Do not change this unless you retrain the model on new transcripts. We tried mlx-whisper `base` here: it gave different transcripts (words_per_sec changed in 55 of 100 sections on gta.mp4) and different picks, so it is not allowed for features.
+* **Captions:** Whisper `small.en` runs only on each picked clip, so captions are more accurate without slowing down the full video. On Apple Silicon it uses mlx-whisper (`mlx-community/whisper-small.en-mlx`, `fp16=True`), about 2x faster; elsewhere openai-whisper. It uses `word_timestamps=True`, and `caption_chunks` groups the words into captions of about 3 to 5 words that appear exactly when they are spoken (a pause over 0.8 s or the end of a sentence starts a new caption).
+* **Cutting:** libx264 with `-preset superfast`. On the M4 it was 2.9x faster than the default preset at almost the same quality, and 2x faster than the Mac hardware encoder (`h264_videotoolbox`).
 
 ## Backend
 * `POST /jobs` (upload `file`, `mode` = `ai` with optional `num_clips`, or `manual` with `start` and `end` like `4:00`), `GET /jobs/{id}` (status and step), `GET /jobs/{id}/clips/{n}` (download), `GET /jobs` (list).
