@@ -5,3 +5,4 @@ __pycache__/
 *.mkv
 *.srt
 data/videos/
+data\labels
