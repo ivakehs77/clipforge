@@ -29,6 +29,9 @@ SECTIONS = 100         # same as training (Most Replayed uses 100 sections)
 FRAME = 0.5            # loudness measured every half second
 SKIP_EDGES = 0.03      # ignore the first and last 3% (intros and outros)
 TOTAL_STEPS = 6
+CAPTION_MIN_WORDS = 3  # captions are about 3 to 5 words long
+CAPTION_MAX_WORDS = 5
+CAPTION_MAX_GAP = 0.8  # a pause longer than this (seconds) always starts a new caption
 
 HYPE = re.compile(r"\b(bro|bruh|no way|what|oh my god|omg|let'?s go|holy|yo|wait|"
                   r"dude|crazy|insane|run|shoot|cops|police|dead)\b")
@@ -47,6 +50,25 @@ def srt_time(t):
     s = int(t % 60)
     ms = int((t - int(t)) * 1000)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+
+def caption_chunks(words):
+    """Group Whisper word timestamps into short captions of about 3 to 5 words."""
+    chunks = []
+    current = []
+    for w in words:
+        if current:
+            full = len(current) == CAPTION_MAX_WORDS
+            pause = w["start"] - current[-1]["end"] > CAPTION_MAX_GAP
+            sentence_end = len(current) >= CAPTION_MIN_WORDS and current[-1]["word"].strip()[-1:] in ".?!,"
+            if full or pause or sentence_end:
+                chunks.append(current)
+                current = []
+        current.append(w)
+    if current:
+        chunks.append(current)
+    return [{"start": c[0]["start"], "end": c[-1]["end"],
+             "text": " ".join(w["word"].strip() for w in c)} for c in chunks]
 
 
 def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None):
@@ -152,16 +174,18 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
     for i, clip in enumerate(picked, 1):
         start = clip["start"]
         clip_audio = data[int(start * sr):int((start + CLIP_LENGTH) * sr)]
-        captions = caption_model.transcribe(clip_audio, fp16=False, language="en")["segments"]
+        result = caption_model.transcribe(clip_audio, fp16=False, language="en", word_timestamps=True)
+        words = [w for s in result["segments"] for w in s.get("words", [])]
+        captions = caption_chunks(words)
 
         srt_path = f"{output_dir}/clip_{i}.srt"
         with open(srt_path, "w", encoding="utf-8") as f:
             k = 1
-            for s in captions:
-                if s["start"] >= CLIP_LENGTH:
+            for c in captions:
+                if c["start"] >= CLIP_LENGTH:
                     continue
-                b = min(s["end"], CLIP_LENGTH)
-                f.write(f"{k}\n{srt_time(s['start'])} --> {srt_time(b)}\n{s['text'].strip()}\n\n")
+                b = min(c["end"], CLIP_LENGTH)
+                f.write(f"{k}\n{srt_time(c['start'])} --> {srt_time(b)}\n{c['text']}\n\n")
                 k += 1
 
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,

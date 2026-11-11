@@ -60,7 +60,7 @@ Run all scripts from the project root, for example `python pipeline/find_highlig
 
 The pipeline uses two Whisper models on purpose:
 * **Features:** Whisper `base` with auto language on the full video, exactly like `training/collect_speech.py`. Do not change this unless you retrain the model on new transcripts.
-* **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video.
+* **Captions:** Whisper `small.en` runs only on each picked 30 second clip, so captions are more accurate without slowing down the full video. It uses `word_timestamps=True`, and `caption_chunks` groups the words into captions of about 3 to 5 words that appear exactly when they are spoken (a pause over 0.8 s or the end of a sentence starts a new caption).
 
 `data/` and `output/` are gitignored. Never commit videos, audio, or `venv/`.
 
