@@ -11,7 +11,7 @@ Everyone works mostly in their own folder. That keeps us from editing the same f
 | AI model, training, pipeline | `training/`, `models/`, `pipeline/` | Avi |
 | Backend API | `backend/` | Avi |
 | React frontend | `frontend/` | Krish |
-| (third teammate: add your name and area here) | | |
+| Tests and CI (automatic checks on every PR) | `tests/`, `.github/` | Diego |
 
 If you need a change in someone else's folder (for example the frontend needs a new field from the backend), ask that person or open a GitHub issue first. They can make the change, or agree that you make it in a small PR.
 
