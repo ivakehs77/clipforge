@@ -46,9 +46,25 @@ The final model ignores *where* a moment is in the video and predicts highlights
 
 Python, FFmpeg, OpenAI Whisper, MLX Whisper (Apple Silicon, captions only), PyTorch (CUDA), scikit-learn, pandas, yt-dlp, FastAPI. Planned: React.
 
-On a Mac with Apple Silicon, also run `pip install mlx-whisper` to make captions about 2x faster. Everything still works without it.
+## Working on ClipForge (team)
 
-## Setup (Windows)
+New to the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md): setup, branches, pull requests, and who owns which folder. The backend API is described in [docs/api.md](docs/api.md), and the React frontend plan is in [docs/frontend-brief.md](docs/frontend-brief.md).
+
+## Setup
+
+Mac or Windows (full steps in [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+```
+git clone https://github.com/ivakehs77/clipforge.git
+cd clipforge
+python3.11 -m venv venv
+source venv/bin/activate        (Windows: .\venv\Scripts\activate)
+pip install -r requirements.txt
+```
+
+On a Mac with Apple Silicon this also installs MLX Whisper, which makes captions about 2x faster.
+
+### Training machine (Windows with an NVIDIA GPU)
 
 Requirements: Python 3.11+, an NVIDIA GPU is recommended for Whisper.
 
@@ -60,7 +76,7 @@ cd clipforge
 python -m venv venv
 .\venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-pip install openai-whisper yt-dlp numpy scipy pandas scikit-learn
+pip install -r requirements.txt
 ```
 
 Check that your GPU is detected:
@@ -72,9 +88,11 @@ python -c "import torch; print(torch.cuda.is_available())"
 
 ```
 backend/     FastAPI server: upload a video, track the job, download clips
+frontend/    React web app (in progress)
 pipeline/    turns a video into captioned highlight clips
 training/    collects the dataset and trains the highlight model
 models/      the trained model used by the pipeline
+docs/        API reference and the frontend plan
 ```
 
 Run every script from the project root (the `clipforge` folder), not from inside these folders.

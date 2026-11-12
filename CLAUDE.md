@@ -3,24 +3,34 @@
 ## What this project is
 AI clipping software for gaming videos (GTA first). A user gives it a long gameplay video, a trained highlight model finds the best moments, and the app cuts them into short clips with captions. Later: prompt based clipping ("find every police chase") and vertical 9:16 clips for TikTok and Shorts.
 
-This is a team project for CS 4398 Software Engineering at Texas State (Fall 2026). Team of 3. I (Avi) am the project lead and own the AI model and pipeline. Deadline is about 4 weeks from mid November 2026.
+This is a team project for CS 4398 Software Engineering at Texas State (Fall 2026). Team of 3, deadline about 4 weeks from mid November 2026.
 
-## About me
-* I'm still learning, so explain things simply and step by step.
-* Before making big changes, tell me the plan in a few sentences.
-* After each change, tell me exactly how to test it.
-* When I write docs or messages, don't use hyphens or dashes in the writing.
+## Team
+This file is read by everyone's Claude Code, so it only holds project facts. Personal preferences go in your own `~/.claude/CLAUDE.md`. The git user name tells you who you are working with.
 
-## Machines
-* **MacBook (M4):** main development laptop. Whisper runs on CPU here.
-* **Acer Nitro 5 (GTX 1650, Windows):** used only for heavy jobs like collecting data and retraining. It holds the full `data/` folder (audio, transcripts, features). The Mac does NOT have `data/`.
+| Person | Owns |
+|---|---|
+| Avi (Abishek Puri, project lead) | AI model, training, pipeline, backend: `training/`, `models/`, `pipeline/`, `backend/` |
+| Krish | React frontend: `frontend/` (see `docs/frontend-brief.md`) |
+| Third teammate | to be decided |
 
-## Environment (Mac)
-* Python 3.11 venv inside the project: `source venv/bin/activate`
-* FFmpeg installed from the `homebrew-ffmpeg/ffmpeg` tap because it needs libass for the `subtitles` filter. The default Homebrew FFmpeg does not have it.
-* Packages: openai-whisper, yt-dlp, numpy, scipy, pandas, scikit-learn, joblib
-* Backend packages: `pip install -r backend/requirements.txt` (fastapi, uvicorn, python-multipart)
-* Mac only: `pip install mlx-whisper` makes captions about 2x faster (runs Whisper on the GPU). Without it the pipeline still works with openai-whisper.
+How to work with anyone on the team:
+* Everyone is a student and still learning, so explain things simply and step by step.
+* Before making big changes, explain the plan in a few sentences.
+* After each change, say exactly how to test it.
+* Stay inside the folders the person owns. For changes elsewhere, suggest asking the owner first.
+* Follow `CONTRIBUTING.md`: a new branch for every task, never commit to `main`, open a PR.
+
+## Machines (Avi)
+* **MacBook (M4):** main development laptop. openai-whisper runs on CPU here, mlx-whisper on the GPU.
+* **Acer Nitro 5 (GTX 1650, Windows):** used only for heavy jobs like collecting data and retraining. It holds the full `data/` folder (audio, transcripts, features). Nobody else has `data/`.
+
+## Environment
+* Python 3.11 venv inside the project: `source venv/bin/activate` (Windows: `.\venv\Scripts\activate`)
+* `pip install -r requirements.txt` installs everything with pinned versions. The model file needs the same scikit-learn version (1.9.1).
+* FFmpeg must have libass for the `subtitles` filter. On Mac install it from the `homebrew-ffmpeg/ffmpeg` tap, because the default Homebrew FFmpeg does not have it. On Windows `winget install Gyan.FFmpeg`.
+* On Apple Silicon `requirements.txt` also installs mlx-whisper, which makes captions about 2x faster. Without it the pipeline still works with openai-whisper.
+* Frontend: Node.js 20 or newer.
 
 ## How the highlight model works
 1. **Labels:** YouTube "Most Replayed" heatmaps from 103 GTA videos (100 sections per video, 10,300 rows), collected with yt-dlp.
@@ -58,6 +68,10 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `training/collect_speech.py` | Whisper transcripts and speech features (Acer) |
 | `training/train_model.py`, `training/train_model_v2.py` | Training and model comparison |
 | `models/` | Trained model (committed to Git) |
+| `requirements.txt` | All Python packages with pinned versions (includes `backend/requirements.txt`) |
+| `CONTRIBUTING.md` | How the team works together: setup, branches, PRs, reviews |
+| `docs/api.md` | Every backend endpoint with real example responses |
+| `docs/frontend-brief.md` | What the React frontend should do (Krish) |
 
 Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
 
@@ -78,24 +92,29 @@ The pipeline uses two Whisper models on purpose:
 * Jobs are stored in a Python dict (no database yet), so they are lost when the server restarts. Files go in `jobs/<id>/` (input video plus `clips/`).
 * One worker thread runs one job at a time on purpose, because Whisper uses the whole CPU.
 
-`data/`, `output/`, and `jobs/` are gitignored. Never commit videos, audio, or `venv/`.
+* The backend sends no CORS headers. The React dev server should proxy `/jobs` to port 8000 (see `docs/frontend-brief.md`).
+* Full details for frontend work: `docs/api.md`. Keep it up to date when the API changes.
+
+`data/`, `output/`, `jobs/`, `node_modules/`, and `.env` files are gitignored. Never commit videos, audio, `venv/`, or secrets.
 
 ## Folder structure
 Monorepo:
 ```
-training/   pipeline/   models/   backend/   frontend/ (planned)
+training/   pipeline/   models/   backend/   frontend/ (Krish, in progress)   docs/
 ```
 
 ## Team workflow
-* Never commit directly to `main`. Use branches: `feature/...`, `fix/...`, `docs/...`
+Full guide: `CONTRIBUTING.md`.
+* Never commit directly to `main`. Use branches: `feature/...`, `fix/...`, `docs/...`, `perf/...`
 * Push the branch and open a Pull Request, a teammate reviews and merges
 * Small commits with clear messages
+* Avi reviews every change in `pipeline/` and `training/`, because feature code must match training exactly
 
 ## Roadmap
 1. Pipeline: video in, best clips with captions out (done, `pipeline/find_highlights.py`)
 2. Reorganize into folders (done)
 3. FastAPI backend: upload video, job status, download clips (basic version done in `backend/main.py`, jobs in memory)
-4. React frontend: upload page, progress page, results page (Teammate 3)
+4. React frontend: upload page, progress page, results page (Krish, `docs/frontend-brief.md`)
 5. Prompt box: an LLM reads the transcript and returns timestamps
 6. Vertical 9:16 clips and caption styles
 7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model, skip cutscenes when picking AI highlights
