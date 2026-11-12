@@ -12,7 +12,7 @@ This file is read by everyone's Claude Code, so it only holds project facts. Per
 |---|---|
 | Avi (Abishek Puri, project lead) | AI model, training, pipeline, backend: `training/`, `models/`, `pipeline/`, `backend/` |
 | Krish | React frontend: `frontend/` (see `docs/frontend-brief.md`) |
-| Third teammate | to be decided |
+| Diego | Tests and CI (automatic checks on every PR): `tests/`, `.github/` |
 
 How to work with anyone on the team:
 * Everyone is a student and still learning, so explain things simply and step by step.
@@ -100,7 +100,7 @@ The pipeline uses two Whisper models on purpose:
 ## Folder structure
 Monorepo:
 ```
-training/   pipeline/   models/   backend/   frontend/ (Krish, in progress)   docs/
+training/   pipeline/   models/   backend/   frontend/ (Krish, in progress)   tests/ (Diego, planned)   docs/
 ```
 
 ## Team workflow
@@ -120,4 +120,6 @@ Full guide: `CONTRIBUTING.md`.
 7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model, skip cutscenes when picking AI highlights
    * **Cutscenes need a better signal (paused).** In `gta.mp4` and `test.mp4`, GTA V cutscenes fill the whole frame with no black bars, and the minimap is hidden (turned off, or covered by a webcam). So black bar checks (FFmpeg cropdetect) and HUD checks would not find them.
    * A good later option: a pretrained image model like CLIP that labels keyframes as "cutscene" or "gameplay" without training our own classifier. Reading only keyframes (`ffmpeg -skip_frame nokey`) takes about 4 s for the 35 minute `gta.mp4` (about one frame every 5 s, so about 4 per section).
-8. Tests, deployment, demo
+8. Tests, deployment, demo (tests and CI: Diego)
+   * Tests should run in seconds without downloading Whisper models or using big videos (for example `parse_time`, `caption_chunks`, `srt_time`, and the backend's error messages with FastAPI's `TestClient`). A GitHub Actions workflow runs them on every PR.
+   * Tests check the code, they never change it. If a test finds a bug in `pipeline/` or `backend/`, tell Avi.
