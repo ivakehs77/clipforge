@@ -4,11 +4,22 @@ import type { Job } from '../api/types.ts'
 import ProgressCard from '../components/ProgressCard.tsx'
 import ResultsView from '../components/ResultsView.tsx'
 import StepList from '../components/StepList.tsx'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import { useJob } from '../hooks/useJob.ts'
 import { useNow } from '../hooks/useNow.ts'
+import { markJobGone, rememberJob } from '../lib/recentJobs.ts'
 import { stepNames, TITLES } from '../lib/steps.ts'
 import { formatClock } from '../lib/time.ts'
 import { useDraft } from '../state/draft.ts'
+
+function titleFor(job: Job | null, notFound: boolean): string | null {
+  if (notFound) return 'Job not found'
+  if (!job) return null
+  if (job.status === 'queued') return 'Queued'
+  if (job.status === 'failed') return 'Failed'
+  if (job.status === 'done') return job.clips.length === 1 ? 'Clip ready' : 'Clips ready'
+  return `${Math.round((job.step / job.total_steps) * 100)}% · ${TITLES[job.mode]}`
+}
 
 function elapsedText(job: Job, now: number): string {
   const end = job.finished_at ? Date.parse(job.finished_at) : now
@@ -20,9 +31,14 @@ export default function JobPage() {
   const { id = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const { draft } = useDraft()
+  const { draft, clearFile } = useDraft()
   const { job, notFound, reconnecting, lastError } = useJob(id)
   const finished = job?.status === 'done' || job?.status === 'failed'
+  useDocumentTitle(titleFor(job, notFound))
+
+  // Keep the recent jobs list up to date with what we see here.
+  useEffect(() => { if (job) rememberJob(job) }, [job])
+  useEffect(() => { if (notFound) markJobGone(id) }, [notFound, id])
   const now = useNow(job !== null && !finished)
 
   // Coming straight from the upload, we say "Processing upload" until the first answer.
@@ -63,6 +79,13 @@ export default function JobPage() {
     )
   }
 
+  const anotherVideo = (
+    <div className="actions">
+      <button type="button" className="btn ghost" onClick={() => { clearFile(); navigate('/') }}>Upload another video</button>
+      <span className="hint">This one keeps running. The next video waits in line, and this job stays in Recent jobs.</span>
+    </div>
+  )
+
   const names = stepNames(job.mode, job.total_steps)
   const percent = job.status === 'done' ? 100 : (job.step / job.total_steps) * 100
   const steps = <StepList names={names} step={job.step} status={job.status} />
@@ -78,6 +101,7 @@ export default function JobPage() {
       <ProgressCard {...common} pill={{ label: 'Queued', tone: 'queued' }} active message="Waiting for another video to finish.">
         {steps}
         {trouble}
+        {anotherVideo}
       </ProgressCard>
     )
   }
@@ -87,6 +111,7 @@ export default function JobPage() {
       <ProgressCard {...common} pill={{ label: 'Running', tone: 'running' }} active message={`Step ${job.step} of ${job.total_steps}: ${job.message}`}>
         {steps}
         {trouble}
+        {anotherVideo}
       </ProgressCard>
     )
   }

@@ -1,11 +1,6 @@
 /* Waiting screens: uploading, processing, queued, running, failed */
 
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-.pill.running { background: rgba(124, 92, 255, 0.15); color: #b7a6ff; }
-.pill.queued { background: rgba(138, 144, 166, 0.15); color: var(--muted); }
-.pill.done { background: rgba(52, 211, 153, 0.15); color: var(--good); }
-.pill.failed { background: rgba(248, 113, 113, 0.15); color: var(--bad); }
 
 .bar { height: 10px; border-radius: 999px; background: #0d0f16; border: 1px solid var(--border); overflow: hidden; margin: 8px 0 10px; }
 .bar > div { height: 100%; border-radius: inherit; transition: width 0.5s ease; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }

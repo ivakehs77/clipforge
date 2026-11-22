@@ -180,6 +180,8 @@ npm run dev                               (frontend/, opens on http://localhost:
 
 The backend sends no CORS headers, so the Vite dev server forwards `/jobs` calls to port 8000 (see `frontend/vite.config.ts`). Open http://localhost:5173, not port 8000. The small dot in the page header shows whether the backend answers.
 
+The upload screen also lists your **recent jobs**. The backend forgets its jobs when it restarts, so the browser keeps its own short list (in localStorage, up to 10 jobs, with a Clear list button) and asks the server about each one, showing "No longer on server" for the ones it has forgotten.
+
 Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job`, not `/jobs`, on purpose, so only the API calls go to the backend and a refresh on a job page still loads the app.
 
 | Command (in `frontend/`) | What it does |

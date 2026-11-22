@@ -1,7 +1,7 @@
 // Upload screen checks (PR: upload page). `real: true` ones need the backend on port 8000.
 
 import {
-  assert, chooseFile, fakeVideo, JOB_URL, openManualTab, SAMPLE_VIDEO, setTime, startButton, textOf,
+  assert, chosenFileName, chooseFile, fakeVideo, JOB_URL, openManualTab, SAMPLE_VIDEO, setTime, startButton, textOf,
 } from '../helpers.mjs'
 
 export const scenarios = [
@@ -37,7 +37,7 @@ export const scenarios = [
         return transfer
       }, bytes)
       await page.dispatchEvent('.drop', 'drop', { dataTransfer: data })
-      await page.getByText('dropped.mp4').waitFor()
+      await chosenFileName(page, 'dropped.mp4').waitFor()
       await page.getByText('0:02 long').waitFor()
       assert.equal(await startButton(page).isDisabled(), false)
     },
@@ -120,7 +120,7 @@ export const scenarios = [
       assert.equal(new URL(page.url()).pathname, '/')
       assert.equal(await page.getByLabel('Start', { exact: true }).inputValue(), '4:00')
       assert.equal(await page.getByLabel('End', { exact: true }).inputValue(), '5:00')
-      await page.getByText('bad-clip.mp4').waitFor()
+      await chosenFileName(page, 'bad-clip.mp4').waitFor()
     },
   },
   {
@@ -132,7 +132,7 @@ export const scenarios = [
       await page.keyboard.press('ArrowRight')
       assert.equal(await page.getByRole('tab', { name: 'Manual Clip' }).getAttribute('aria-selected'), 'true')
       await page.getByLabel('Start', { exact: true }).waitFor()
-      await page.getByText('keep-me.mp4').waitFor()
+      await chosenFileName(page, 'keep-me.mp4').waitFor()
       await page.keyboard.press('ArrowLeft')
       assert.equal(await page.getByRole('tab', { name: 'AI Highlights' }).getAttribute('aria-selected'), 'true')
     },
