@@ -88,7 +88,7 @@ python -c "import torch; print(torch.cuda.is_available())"
 
 ```
 backend/     FastAPI server: upload a video, track the job, download clips
-frontend/    React web app (in progress)
+frontend/    React web app (see "Frontend" below)
 pipeline/    turns a video into captioned highlight clips
 training/    collects the dataset and trains the highlight model
 models/      the trained model used by the pipeline
@@ -159,6 +159,50 @@ curl -F "file=@gta.mp4" -F "mode=manual" -F "start=4:00" -F "end=7:00" http://lo
 curl http://localhost:8000/jobs/PASTE_JOB_ID
 curl -o clip_1.mp4 http://localhost:8000/jobs/PASTE_JOB_ID/clips/1
 ```
+
+## Frontend
+
+The React web app is in `frontend/` (React, TypeScript, and Vite). It needs Node.js 20.19 or newer. Unlike the Python scripts, the frontend commands run from inside the `frontend/` folder.
+
+Install once:
+
+```
+cd frontend
+npm install
+```
+
+Run both servers, each in its own terminal:
+
+```
+uvicorn backend.main:app --port 8000      (project root, venv active)
+npm run dev                               (frontend/, opens on http://localhost:5173)
+```
+
+The backend sends no CORS headers, so the Vite dev server forwards `/jobs` calls to port 8000 (see `frontend/vite.config.ts`). Open http://localhost:5173, not port 8000. The small dot in the page header shows whether the backend answers.
+
+Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job`, not `/jobs`, on purpose, so only the API calls go to the backend and a refresh on a job page still loads the app.
+
+| Command (in `frontend/`) | What it does |
+|---|---|
+| `npm run dev` | Dev server with the real backend |
+| `npm run dev:mock` | Dev server with a fake backend, no Python and no real video needed (see below) |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | Lint |
+| `npm run build` | Typecheck and build for production into `frontend/dist/` |
+| `npm run mock:sample` | Make the 2 second sample clip the mock serves (needs FFmpeg) |
+
+**Mock API.** `npm run dev:mock` (or `VITE_MOCK_API=1 npm run dev`) answers the 4 endpoints from `docs/api.md` with fake jobs, so you can test failures, 404s, and slow steps without waiting for Whisper. It only exists in the dev server. Run `npm run mock:sample` once first: finished jobs serve `frontend/mock/sample.mp4` as every clip. It is ignored by Git like all videos, and without it clip requests return a 404 with a hint. Any small file named like a video works as an upload. The start of the file name picks what happens:
+
+| File name starts with | What the mock does |
+|---|---|
+| `fail` | The job fails at step 2 with an error message |
+| `slow` | Steps take about 10 seconds, and the upload answer is delayed |
+| `queue` | The job waits about 15 seconds as `queued` first |
+| `empty` | The job finishes `done` with no clips |
+| `bad` | Manual mode only: 400 "FFmpeg could not read this video" |
+| anything else | A quick normal run |
+
+Like the real backend, the mock runs one job at a time, so a second upload waits as `queued`. The pretend video is 35:46 long. `POST /jobs/__restart` makes the mock forget every job, like a backend restart.
 
 ## Scripts
 
