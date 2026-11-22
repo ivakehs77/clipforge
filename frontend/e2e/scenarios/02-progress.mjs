@@ -225,24 +225,23 @@ export const scenarios = [
       console.log(`    (real job ${id})`)
 
       const seen = new Set()
-      const note = async () => {
-        const m = (await textOf(page.locator('.status-message'))).match(/^Step (\d) of 6/)
-        if (m) seen.add(Number(m[1]))
-      }
       let reloaded = false
       let lastChange = Date.now()
       let last = ''
       for (;;) {
-        await note()
         if (await page.locator('.results-head').count()) break
         assert.equal(await page.locator('.pill.failed').count(), 0, 'the real job failed')
-        const text = await textOf(page.locator('.status-message'))
+        // The status line disappears when the results replace it, so do not wait for it long.
+        const text = (await page.locator('.status-message').textContent({ timeout: 500 }).catch(() => null))?.trim()
+        if (!text) { await page.waitForTimeout(200); continue }
+        const step = text.match(/^Step (\d) of 6/)
+        if (step) seen.add(Number(step[1]))
         if (text !== last) { last = text; lastChange = Date.now() }
         assert.ok(Date.now() - lastChange < 4 * 60 * 1000, `the job status has not changed for 4 minutes (${text})`)
         if (!reloaded && seen.has(3)) { // refresh in the middle of the slow step
           reloaded = true
           await page.reload()
-          await page.getByText(/Step 3 of 6/).waitFor()
+          await page.locator('.status-message, .results-head').first().waitFor()
           assert.equal(await page.getByText('Processing upload').count(), 0)
         }
         await page.waitForTimeout(500)

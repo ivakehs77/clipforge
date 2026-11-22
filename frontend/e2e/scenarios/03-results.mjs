@@ -65,7 +65,7 @@ export const scenarios = [
         assert.equal(await card.locator('video').getAttribute('src'), `/jobs/${id}/clips/${n}`)
         const link = card.getByRole('link', { name: /Download/ })
         assert.equal(await link.getAttribute('href'), `/jobs/${id}/clips/${n}`)
-        assert.equal(await link.getAttribute('download'), `sample_clip_${n}.mp4`)
+        assert.notEqual(await link.getAttribute('download'), null)
       }
       assert.equal(await cards.nth(0).locator('.time').textContent(), '7:10 to 7:40')
 
@@ -82,7 +82,8 @@ export const scenarios = [
         page.waitForEvent('download'),
         cards.nth(1).getByRole('link', { name: /Download/ }).click(),
       ])
-      assert.equal(download.suggestedFilename(), 'sample_clip_2.mp4')
+      // The server names the file (Content-Disposition), like the real backend.
+      assert.equal(download.suggestedFilename(), 'clip_2.mp4')
       assert.equal(statSync(await download.path()).size, readFileSync(SAMPLE_VIDEO).length)
     },
   },
@@ -209,8 +210,25 @@ export const scenarios = [
       ])
       const size = statSync(await download.path()).size
       console.log(`    (downloaded ${download.suggestedFilename()}, ${(size / 1e6).toFixed(1)} MB)`)
-      assert.match(download.suggestedFilename(), /_clip_1\.mp4$/)
+      assert.equal(download.suggestedFilename(), 'clip_1.mp4')
       assert.ok(size > 100_000)
+    },
+  },
+  {
+    real: true,
+    name: 'real: opening a finished job by its address shows its results, and Download names the file clip_N.mp4',
+    async run({ page, jobId }) {
+      assert.ok(jobId, 'pass --job-id <id> of a finished real job')
+      await page.goto(`/job/${jobId}`)
+      await page.getByRole('heading', { name: /Your clips? (is|are) ready/ }).waitFor()
+      const job = await (await page.request.get(`/jobs/${jobId}`)).json()
+      assert.equal(await page.locator('.clip').count(), job.clips.length)
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('.clip').first().getByRole('link', { name: /Download/ }).click(),
+      ])
+      assert.equal(download.suggestedFilename(), 'clip_1.mp4')
+      assert.ok(statSync(await download.path()).size > 100_000)
     },
   },
 ]

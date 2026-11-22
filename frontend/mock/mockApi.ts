@@ -319,7 +319,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
 let warnedAboutSample = false
 
 /** The sample clip, with range support so seeking works in a <video>. */
-async function sendClip(req: IncomingMessage, res: ServerResponse) {
+async function sendClip(req: IncomingMessage, res: ServerResponse, number: number) {
   let clip: Buffer
   try {
     clip = await readFile(SAMPLE_CLIP_PATH)
@@ -333,6 +333,7 @@ async function sendClip(req: IncomingMessage, res: ServerResponse) {
   warnedAboutSample = false
 
   res.setHeader('Content-Type', 'video/mp4')
+  res.setHeader('Content-Disposition', `attachment; filename="clip_${number}.mp4"`) // like the real backend
   res.setHeader('Accept-Ranges', 'bytes')
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
   if (range && (range[1] || range[2])) {
@@ -396,7 +397,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       if (number < 1 || number > view.clips.length) {
         throw new HttpError(404, `This job has clips 1 to ${view.clips.length}`)
       }
-      return await sendClip(req, res)
+      return await sendClip(req, res, number)
     }
 
     throw new HttpError(path === '/jobs' || jobRoute || clipRoute ? 405 : 404, 'Not Found')

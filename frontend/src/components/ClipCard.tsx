@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Clip, Job } from '../api/types.ts'
-import { clipRange, downloadName, scoreText } from '../lib/clips.ts'
+import { clipRange, scoreText } from '../lib/clips.ts'
 
 interface Props {
   job: Job
@@ -40,7 +40,7 @@ export default function ClipCard({ job, clip }: Props) {
             <span className="score" aria-label={`Model score ${scoreText(clip.score)}`}>score {scoreText(clip.score)}</span>
           )}
         </div>
-        <a className="btn download" href={clip.url} download={downloadName(job, clip)}>
+        <a className="btn download" href={clip.url} download>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 4v12M7 11l5 5 5-5" /><path d="M5 20h14" />
           </svg>
