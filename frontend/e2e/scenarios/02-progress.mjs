@@ -1,47 +1,35 @@
 // Progress screen checks (PR: progress page): upload progress, polling, steps, queued, failed, 404, refresh.
 
 import {
-  assert, chooseFile, fakeVideo, JOB_URL, openManualTab, SAMPLE_VIDEO, setTime, startButton, textOf,
+  assert, chooseFile, fakeVideo, JOB_URL, jobIdOf, openManualTab, overflow, SAMPLE_VIDEO, setTime, startAiJob, startButton, textOf,
 } from '../helpers.mjs'
-
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const jobIdOf = (page) => new URL(page.url()).pathname.split('/').pop()
-
-/** Chooses a video in AI mode and presses Start. Lands on /job/:id. */
-async function startAiJob(page, file = SAMPLE_VIDEO, label = 'sample.mp4') {
-  await page.goto('/')
-  await chooseFile(page, file)
-  await page.getByText(label).waitFor()
-  await startButton(page).click()
-  await page.waitForURL(JOB_URL)
-}
 
 export const scenarios = [
   {
-    name: 'AI job: steps move on, the bar fills, and it ends Done with the clips',
+    name: 'AI job: steps move on, the bar fills, and it ends on the results',
     async run({ page }) {
       await startAiJob(page)
       await page.getByRole('heading', { name: 'Finding highlights' }).waitFor()
       await page.getByText('sample.mp4').first().waitFor()
       await page.getByText(/Step \d of 6:/).waitFor()
+      assert.match(await textOf(page.locator('.elapsed')), /^\d+:\d\d$/)
       assert.equal(await page.locator('.steps li').count(), 6)
       // The bar only goes up.
       const values = []
       for (let i = 0; i < 12; i++) {
-        values.push(Number(await page.getByRole('progressbar').getAttribute('aria-valuenow')))
-        if (await page.locator('.pill.done').count()) break
+        // The bar disappears when the results replace it, so do not wait for it long.
+        const value = await page.getByRole('progressbar').getAttribute('aria-valuenow', { timeout: 500 }).catch(() => null)
+        if (value === null) break
+        values.push(Number(value))
         await page.waitForTimeout(500)
       }
       assert.deepEqual(values, [...values].sort((a, b) => a - b), `bar went backwards: ${values}`)
-      await page.locator('.pill.done').waitFor({ timeout: 15000 })
-      assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'), '100')
-      assert.equal(await page.locator('.steps li.done').count(), 6)
-      assert.equal(await page.locator('.clip-links li').count(), 3)
-      assert.match(await textOf(page.locator('.elapsed')), /^\d+:\d\d$/)
+      await page.getByRole('heading', { name: 'Your clips are ready' }).waitFor({ timeout: 15000 })
+      assert.equal(await page.locator('.clip').count(), 3)
     },
   },
   {
-    name: 'manual job: 3 steps, ends Done with one clip',
+    name: 'manual job: 3 steps, ends on the results with one clip',
     async run({ page }) {
       await page.goto('/')
       await openManualTab(page)
@@ -53,8 +41,8 @@ export const scenarios = [
       await page.waitForURL(JOB_URL)
       await page.getByRole('heading', { name: 'Making your clip' }).waitFor()
       assert.equal(await page.locator('.steps li').count(), 3)
-      await page.locator('.pill.done').waitFor({ timeout: 10000 })
-      assert.equal(await page.locator('.clip-links li').count(), 1)
+      await page.getByRole('heading', { name: 'Your clip is ready' }).waitFor({ timeout: 10000 })
+      assert.equal(await page.locator('.clip').count(), 1)
     },
   },
   {
@@ -131,7 +119,7 @@ export const scenarios = [
       await page.getByText('Waiting for another video to finish.').waitFor()
       assert.equal(await page.locator('.steps li.active').count(), 0)
       await page.locator('.pill.running').waitFor({ timeout: 15000 }) // the first one finished
-      await page.locator('.pill.done').waitFor({ timeout: 15000 })
+      await page.getByRole('heading', { name: 'Your clips are ready' }).waitFor({ timeout: 15000 })
     },
   },
   {
@@ -223,7 +211,7 @@ export const scenarios = [
   },
   {
     real: true,
-    name: 'real: AI job with 3 clips goes through the steps, survives a refresh, and ends Done',
+    name: 'real: AI job goes through the steps, survives a refresh, and ends on the results',
     async run({ page, video }) {
       await page.goto('/')
       await page.getByText('Server online').waitFor()
@@ -246,7 +234,7 @@ export const scenarios = [
       let last = ''
       for (;;) {
         await note()
-        if (await page.locator('.pill.done').count()) break
+        if (await page.locator('.results-head').count()) break
         assert.equal(await page.locator('.pill.failed').count(), 0, 'the real job failed')
         const text = await textOf(page.locator('.status-message'))
         if (text !== last) { last = text; lastChange = Date.now() }
@@ -261,9 +249,7 @@ export const scenarios = [
       }
       assert.ok(reloaded, 'never reached step 3 to test the refresh')
       console.log(`    (steps seen: ${[...seen].sort().join(', ')})`)
-      assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'), '100')
-      assert.equal(await page.locator('.steps li.done').count(), 6)
-      assert.equal(await page.locator('.clip-links li').count(), 3)
+      assert.equal(await page.locator('.clip').count(), 3)
     },
   },
   {

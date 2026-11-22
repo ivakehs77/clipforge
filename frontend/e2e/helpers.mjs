@@ -32,3 +32,17 @@ export { assert }
 
 /** The 32 hex characters of /job/<id>. */
 export const JOB_URL = /\/job\/[0-9a-f]{32}$/
+
+export const jobIdOf = (page) => new URL(page.url()).pathname.split('/').pop()
+
+/** How far the page is wider than the window. 0 means no sideways scrolling. */
+export const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+/** Chooses a video in AI mode and presses Start. Lands on /job/:id. */
+export async function startAiJob(page, file = SAMPLE_VIDEO, label = 'sample.mp4') {
+  await page.goto('/')
+  await chooseFile(page, file)
+  await page.getByText(label).waitFor()
+  await startButton(page).click()
+  await page.waitForURL(JOB_URL)
+}

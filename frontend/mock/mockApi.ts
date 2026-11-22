@@ -13,6 +13,7 @@
 //   slow-*.mp4    steps take about 10 seconds, and the upload answer is delayed
 //   queue-*.mp4   the job waits about 15 seconds in "queued" before it starts
 //   empty-*.mp4   the job finishes "done" but with no clips
+//   short-*.mp4   AI mode makes one clip fewer than asked for (like a short video)
 //   bad-*.mp4     manual mode only: 400 "FFmpeg could not read this video..."
 //   (anything else) a quick, normal run
 //
@@ -44,6 +45,7 @@ interface Scenario {
   uploadDelayMs: number
   failAtStep: number | null
   noClips: boolean
+  oneFewer: boolean
   unreadable: boolean
 }
 
@@ -56,6 +58,7 @@ function scenarioFor(filename: string): Scenario {
     uploadDelayMs: slow ? 3_000 : 300,
     failAtStep: name.startsWith('fail') ? 2 : null,
     noClips: name.startsWith('empty'),
+    oneFewer: name.startsWith('short'),
     unreadable: name.startsWith('bad'),
   }
 }
@@ -123,7 +126,7 @@ const AI_STARTS = [430, 859.28, 1417.33, 1700.5, 210.1, 640, 1010.4, 1250, 1900.
 
 function makeClips(job: MockJob): Clip[] {
   if (job.scenario.noClips) return []
-  const count = job.mode === 'manual' ? 1 : job.numClips
+  const count = job.mode === 'manual' ? 1 : job.scenario.oneFewer ? Math.max(1, job.numClips - 1) : job.numClips
   return Array.from({ length: count }, (_, i) => {
     const number = i + 1
     const start = job.range ? job.range.start : AI_STARTS[i]
