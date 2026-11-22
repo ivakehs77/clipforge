@@ -174,6 +174,8 @@ function viewOf(job: MockJob, now = Date.now()): Job {
 
 // ---------- Reading the upload ----------
 
+class UploadAborted extends Error {}
+
 /** Reads the whole body. It is slowed down a little so the upload bar can be seen with a big file. */
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -184,7 +186,9 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
       setTimeout(() => req.resume(), 5)
     })
     req.on('end', () => resolve(Buffer.concat(chunks)))
-    req.on('error', reject)
+    // The browser gave up (for example the user pressed Cancel upload).
+    req.on('error', () => reject(new UploadAborted()))
+    req.on('close', () => { if (!req.complete) reject(new UploadAborted()) })
   })
 }
 
@@ -394,6 +398,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
 
     throw new HttpError(path === '/jobs' || jobRoute || clipRoute ? 405 : 404, 'Not Found')
   } catch (e) {
+    if (e instanceof UploadAborted) return // nobody is listening for an answer
     if (e instanceof HttpError) return sendJson(res, e.status, { detail: e.detail })
     console.error('[mock api]', e)
     sendJson(res, 500, { detail: 'Mock API error, see the terminal.' })

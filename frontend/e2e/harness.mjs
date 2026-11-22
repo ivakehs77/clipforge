@@ -50,7 +50,8 @@ export async function newPage(browser, app, { viewport = { width: 1280, height: 
   const context = await browser.newContext({ viewport, baseURL: app.url })
   const page = await context.newPage()
   const problems = []
-  const stats = { expected4xx: 0, uploads: [] }
+  // A scenario that breaks the network on purpose sets allowNetworkErrors = true.
+  const stats = { expected4xx: 0, uploads: [], allowNetworkErrors: false }
 
   page.on('pageerror', (e) => problems.push(`uncaught error: ${e.message}`))
   page.on('console', (msg) => {
@@ -61,11 +62,13 @@ export async function newPage(browser, app, { viewport = { width: 1280, height: 
       stats.expected4xx++
       return
     }
+    if (stats.allowNetworkErrors && /net::ERR_/.test(text)) return
     problems.push(`console.${type}: ${text}`)
   })
   page.on('requestfailed', (req) => {
     const reason = req.failure()?.errorText ?? 'unknown'
     if (reason.includes('ERR_ABORTED')) return // the page cancelled it on purpose (video range requests, polling stopped)
+    if (stats.allowNetworkErrors) return
     problems.push(`request failed: ${req.method()} ${req.url()} (${reason})`)
   })
   page.on('request', (req) => {
