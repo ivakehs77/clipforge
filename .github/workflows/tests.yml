@@ -42,3 +42,17 @@ jobs:
 
       - name: Run the tests
         run: python -m pytest -ra --durations=5
+
+  # Fails when the code changed but the class diagrams did not. Only needs Python.
+  uml:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Check that the UML diagrams are up to date
+        run: python docs/uml/generate_uml.py --check
