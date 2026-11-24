@@ -1,0 +1,83 @@
+/* Global styles. The colors and sizes match the demo page (backend/static/index.html). */
+
+:root {
+  color-scheme: dark;
+  --bg: #0a0b10;
+  --panel: #12141c;
+  --panel-2: #181b26;
+  --border: #252a3a;
+  --text: #e8eaf2;
+  --muted: #8a90a6;
+  --accent: #7c5cff;
+  --accent-2: #22d3ee;
+  --good: #34d399;
+  --bad: #f87171;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(34, 211, 238, 0.10), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: inherit; }
+h2 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
+[hidden] { display: none !important; }
+
+/* Page frame */
+.shell { max-width: 980px; margin: 0 auto; padding: 40px 16px 64px; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 32px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand-name { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.tagline { display: block; color: var(--muted); font-size: 14px; }
+.logo {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: white; flex: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
+}
+.site-footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 32px; }
+
+/* Backend connection badge */
+.connection {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel);
+}
+.connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.connection[data-state="online"] .connection-dot { background: var(--good); }
+.connection[data-state="offline"] .connection-dot { background: var(--bad); }
+.connection[data-state="offline"] { color: #fecaca; border-color: rgba(248, 113, 113, 0.35); }
+.connection-mock { color: var(--accent-2); font-weight: 700; }
+
+/* Cards, text and buttons */
+.card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; overflow-wrap: anywhere; }
+
+.btn {
+  appearance: none; border: 0; border-radius: 12px; padding: 12px 20px; font: inherit; font-weight: 600;
+  color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  background: linear-gradient(135deg, var(--accent), #5b8cff);
+  box-shadow: 0 8px 20px rgba(124, 92, 255, 0.35); transition: transform 0.1s, opacity 0.15s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn.ghost { background: transparent; border: 1px solid var(--border); box-shadow: none; color: var(--text); }
+.btn.ghost:hover { border-color: var(--accent); }
+.btn:focus-visible, .brand:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .card { padding: 20px; }
+}
