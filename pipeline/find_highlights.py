@@ -58,10 +58,12 @@ def clock(seconds):
 
 
 def srt_time(t):
-    h = int(t // 3600)
-    m = int(t % 3600 // 60)
-    s = int(t % 60)
-    ms = int((t - int(t)) * 1000)
+    # Round to whole milliseconds first: 4.1 is 4.0999... as a float and would become ",099".
+    # Working in milliseconds also turns 59.9999 into 00:01:00,000 instead of ",1000".
+    total_ms = round(t * 1000)
+    h, rest = divmod(total_ms, 3_600_000)
+    m, rest = divmod(rest, 60_000)
+    s, ms = divmod(rest, 1000)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
@@ -70,6 +72,10 @@ def caption_chunks(words):
     chunks = []
     current = []
     for w in words:
+        # A piece with no space in front ("1" then ",037", "Let" then "'s") is the same word, so never split there.
+        if current and not w["word"].startswith(" "):
+            current.append(w)
+            continue
         if current:
             full = len(current) == CAPTION_MAX_WORDS
             pause = w["start"] - current[-1]["end"] > CAPTION_MAX_GAP
@@ -105,7 +111,8 @@ def write_captions(clip_audio, length, srt_path):
     with open(srt_path, "w", encoding="utf-8") as f:
         k = 1
         for c in caption_chunks(words):
-            if c["start"] >= length:
+            # A caption with no text would leave an empty line, which breaks the .srt format.
+            if c["start"] >= length or not c["text"]:
                 continue
             b = min(c["end"], length)
             f.write(f"{k}\n{srt_time(c['start'])} --> {srt_time(b)}\n{c['text']}\n\n")
@@ -115,10 +122,13 @@ def write_captions(clip_audio, length, srt_path):
 def cut_with_captions(video_path, start, length, srt_path, out_path):
     """Cut length seconds of video_path from start and burn in the captions (if anyone speaks)."""
     # A clip with no speech has an empty caption file, and FFmpeg's subtitles filter cannot open those.
-    captions = ["-vf", f"subtitles={srt_path}"] if os.path.getsize(srt_path) > 0 else []
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,
+    captions = ["-vf", f"subtitles={os.path.basename(srt_path)}"] if os.path.getsize(srt_path) > 0 else []
+    # The subtitles filter reads ":" and "\" in a path as filter syntax, so a Windows path like
+    # C:\...\clip_1.srt breaks it. Run FFmpeg inside the caption's folder and pass only the file name.
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", os.path.abspath(video_path),
                     "-t", str(length), *captions,
-                    *VIDEO_CODEC, "-c:a", "aac", out_path], check=True)
+                    *VIDEO_CODEC, "-c:a", "aac", os.path.abspath(out_path)],
+                   check=True, cwd=os.path.dirname(os.path.abspath(srt_path)))
 
 
 def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None):
@@ -212,7 +222,8 @@ def run_pipeline(video_path, num_clips=3, output_dir="output", on_progress=None)
         peak = (row.start + row.end) / 2
         if all(abs(peak - p["peak"]) > CLIP_LENGTH for p in picked):
             start = max(0.0, min(peak - LEAD_IN, duration - CLIP_LENGTH))
-            picked.append({"peak": peak, "start": start, "score": float(row.score)})
+            # A video shorter than CLIP_LENGTH gives a shorter clip, so end where the video ends.
+            picked.append({"peak": peak, "start": start, "end": min(start + CLIP_LENGTH, duration), "score": float(row.score)})
         if len(picked) == num_clips:
             break
     picked.sort(key=lambda p: p["start"])
@@ -248,7 +259,7 @@ def main():
     print()
     for clip in clips:
         name = os.path.basename(clip["file"])
-        print(f"  {name}   {clock(clip['start'])} to {clock(clip['start'] + CLIP_LENGTH)}   score {clip['score']:.2f}")
+        print(f"  {name}   {clock(clip['start'])} to {clock(clip.get('end', clip['start'] + CLIP_LENGTH))}   score {clip['score']:.2f}")
     print(f"\nDone! Your clips are in the '{args.output}' folder.")
 
 

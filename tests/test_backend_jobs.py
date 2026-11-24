@@ -207,8 +207,6 @@ def test_download_name(filename, start_of_name):
     assert name_for(filename) == f"{start_of_name}_7m10s_to_7m40s.mp4"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='BUG: a video title with a "/" loses everything before it ("GTA 24/7 cops" becomes "7_cops")')
 def test_download_name_keeps_a_title_with_a_slash():
     assert name_for("GTA 24/7 cops.mp4").startswith("GTA_24_7_cops_clip1")
 
@@ -226,8 +224,6 @@ def test_newest_job_is_first(post_job, client, monkeypatch):
     assert [j["filename"] for j in client.get("/jobs").json()] == ["video3.mp4", "video2.mp4", "video1.mp4"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="BUG: jobs made in the same second are listed oldest first")
 def test_newest_job_is_first_in_the_same_second(post_job, client, monkeypatch):
     monkeypatch.setattr(main, "now", lambda: "2026-11-24T00:00:00+00:00")
     post_job("first.mp4")
@@ -271,6 +267,5 @@ def test_files_outside_the_app_stay_private(client, built_app, address):
     assert "secret" not in client.get(address).text
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="BUG: an address with %00 in it crashes the frontend route (500)")
 def test_null_byte_in_the_address(client, built_app):
     assert client.get("/%00").status_code < 500

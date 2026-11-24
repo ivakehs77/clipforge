@@ -60,8 +60,6 @@ def test_pieces_of_a_word_are_joined_without_a_space():
     assert texts(caption_chunks(pieces)) == ["Let's 1,037"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='BUG: the 5 word limit can cut a number in half ("... 1" then ",037 dollars")')
 def test_word_limit_does_not_cut_a_number_in_half():
     pieces = words("I have got like 1") + [word(",037", 1.5, 1.8), word(" dollars", 1.8, 2.1)]
     assert not any(text.startswith(",") for text in texts(caption_chunks(pieces)))
@@ -137,8 +135,6 @@ def test_silent_clip_skips_the_subtitles_filter(ffmpeg_commands, tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg is not installed here (CI leaves it out to stay small)")
-@pytest.mark.xfail(sys.platform == "win32", strict=True, raises=subprocess.CalledProcessError,
-                   reason=r"BUG: on Windows FFmpeg misreads the : and \ in a full path like C:\...\clip_1.srt")
 def test_real_ffmpeg_can_open_a_full_srt_path(tmp_path):
     # The backend always passes a full path (jobs/<id>/clips/clip_1.srt inside the project folder).
     video, srt, out = tmp_path / "in.mp4", tmp_path / "clip_1.srt", tmp_path / "clip_1.mp4"
@@ -173,8 +169,6 @@ def test_long_caption_text_is_cut_between_words(write, tmp_path):
     assert text.endswith("police…")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="BUG: a caption with no text makes the next caption's time show up in the clip text")
 def test_blank_caption_does_not_leak_times(write, tmp_path):
     write([word(" hi", 0, 0.5), word(" ", 2, 2.5), word(" bye", 4, 4.5)])
     assert caption_text(tmp_path / "clip.srt") == "hi bye"

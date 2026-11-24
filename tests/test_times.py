@@ -63,9 +63,7 @@ def test_srt_time(seconds, text):
     assert srt_time(seconds) == text
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="BUG: srt_time cuts the milliseconds off instead of rounding, so 4.1 becomes ,099")
-@pytest.mark.parametrize("seconds, text", [(4.1, "00:00:04,100"), (2.3, "00:00:02,300")])
+@pytest.mark.parametrize("seconds, text", [(4.1, "00:00:04,100"), (2.3, "00:00:02,300"), (59.9999, "00:01:00,000")])
 def test_srt_time_rounds_milliseconds(seconds, text):
     assert srt_time(seconds) == text
 

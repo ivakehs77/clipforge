@@ -24,6 +24,7 @@ Every endpoint that returns a job returns this shape:
 {
   "id": "56f04f9e53d443af9ea38fbc6377c50b",
   "mode": "ai",
+  "source": "upload",
   "status": "done",
   "filename": "gta.mp4",
   "num_clips": 3,
@@ -34,9 +35,12 @@ Every endpoint that returns a job returns this shape:
   "finished_at": "2026-11-11T21:38:24+00:00",
   "error": null,
   "clips": [
-    { "number": 1, "start": 430.0, "end": 460.0, "score": 0.398, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/1" },
-    { "number": 2, "start": 859.28, "end": 889.28, "score": 0.338, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/2" },
-    { "number": 3, "start": 1417.33, "end": 1447.33, "score": 0.507, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/3" }
+    { "number": 1, "start": 430.0, "end": 460.0, "score": 0.398, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/1",
+      "text": "my turn to stop and frisk. No loitering. Show some respect for the law. You look like you're up to no good." },
+    { "number": 2, "start": 859.28, "end": 889.28, "score": 0.338, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/2",
+      "text": "If you were to connect a tow truck to another tow truck, to another tow truck and so on." },
+    { "number": 3, "start": 1417.33, "end": 1447.33, "score": 0.507, "url": "/jobs/56f04f9e53d443af9ea38fbc6377c50b/clips/3",
+      "text": "" }
   ]
 }
 ```
@@ -120,7 +124,7 @@ Errors (all **400** with a message for the user, unless noted):
 | End not after start | `The end time must be after the start time` |
 | Manual mode, file is not a readable video | `FFmpeg could not read this video. Check that it is a valid video file.` |
 | Manual mode, end past the video | `This video is only 35:46 long, so the end time must be 35:46 or earlier` |
-| Missing `file`, or `num_clips` is not a number | **422**, and `detail` is a list (FastAPI validation). Show a general message. |
+| `num_clips` is not a number | **422**, and `detail` is a list (FastAPI validation). Show a general message. |
 
 Tip: in manual mode, check the times in the browser first (and the video length, which a hidden `<video>` element can read from the chosen file). Then the user does not upload a big file just to get an error.
 
@@ -135,6 +139,7 @@ Example while running:
 {
   "id": "e28d9a9cc33d452190aace9a940d5152",
   "mode": "manual",
+  "source": "upload",
   "status": "running",
   "filename": "gta.mp4",
   "num_clips": 1,
