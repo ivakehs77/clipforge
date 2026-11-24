@@ -17,7 +17,7 @@ Clipping long streams and gameplay videos by hand takes hours. ClipForge does it
 | Highlight prediction model | ✅ Trained |
 | Full pipeline: video in, best clips out | ✅ Working |
 | Backend server (FastAPI) | ✅ Working (jobs in memory) |
-| Web app: upload, progress, download | 🔄 Demo page working, React app planned |
+| Web app: upload, progress, download | ✅ Working (React) |
 | Prompt box ("find every police chase") | ⬜ Planned |
 | Vertical 9:16 clips for TikTok and Shorts | ⬜ Planned |
 
@@ -138,7 +138,7 @@ Start the server from the project root:
 uvicorn backend.main:app --port 8000
 ```
 
-Open http://localhost:8000 for the demo web page. It has two tabs: **AI Highlights** (pick how many clips and let the model choose) and **Manual Clip** (type a start and end time like 4:00 to 7:00). Both cut clips with the same short word by word captions. Watch the progress, then play or download the clips. If you refresh while a job runs, the page picks it up again. This page is a quick demo, the real React frontend will replace it.
+Open http://localhost:8000 for the web app (build it once first with `cd frontend && npm install && npm run build`). It has two tabs: **AI Highlights** (pick how many clips and let the model choose) and **Manual Clip** (type a start and end time like 4:00 to 7:00). Both cut clips with the same short word by word captions. Watch the progress, then play or download the clips. Downloads are named after the video and the time range, like `gta_clip1_7m10s_to_7m40s.mp4`. To work on the frontend itself, see "Frontend" below.
 
 Open http://localhost:8000/docs to try every endpoint in the browser.
 

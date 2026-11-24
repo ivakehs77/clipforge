@@ -57,7 +57,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | File | Purpose |
 |---|---|
 | `backend/main.py` | FastAPI server. Run with `uvicorn backend.main:app --port 8000`, try it at `/docs` |
-| `backend/static/index.html` | Demo web page served at `/` (plain HTML, CSS, and JS in one file, no build step). Temporary until the React frontend |
+| `frontend/` | React app (Krish). FastAPI serves the build (`frontend/dist`) at `/`, so after `cd frontend && npm run build` everything runs on port 8000. For development use `npm run dev` on port 5173 |
 | `pipeline/find_highlights.py` | Full pipeline. `run_pipeline(video_path, num_clips, output_dir, on_progress)` returns the picked clips; also runs from the command line |
 | `pipeline/manual_clip.py` | Manual mode. `make_clip(video_path, start, end, output_dir, on_progress)` cuts an exact range (seconds) with the same captions. `parse_time` turns `4:00`, `04:00`, or `1:04:00` into seconds |
 | `pipeline/__init__.py` | Lets other code do `from pipeline import run_pipeline, make_clip, parse_time` |
@@ -87,7 +87,8 @@ The pipeline uses two Whisper models on purpose:
 ## Backend
 * `POST /jobs` (upload `file`, `mode` = `ai` with optional `num_clips`, or `manual` with `start` and `end` like `4:00`), `GET /jobs/{id}` (status and step), `GET /jobs/{id}/clips/{n}` (download), `GET /jobs` (list).
 * Manual times are checked before the job starts: bad format, end before start, or end past the video length all return 400 with a plain message.
-* The demo page has two tabs, AI Highlights and Manual Clip.
+* Every address that does not start with `/jobs` serves the React app from `frontend/dist` (index.html for page routes like `/job/<id>`). The routes are registered after the API, so the API always wins. Without a build, `/` shows how to build it (503).
+* Clip downloads are named like `gta_clip1_7m10s_to_7m40s.mp4` (`download_name` in `backend/main.py`).
 * Job status is `queued`, `running`, `done`, or `failed`. `step` and `message` come from `on_progress`.
 * Jobs are stored in a Python dict (no database yet), so they are lost when the server restarts. Files go in `jobs/<id>/` (input video plus `clips/`).
 * One worker thread runs one job at a time on purpose, because Whisper uses the whole CPU.

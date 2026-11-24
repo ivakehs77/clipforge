@@ -1,6 +1,6 @@
 # Frontend brief (owner: Krish)
 
-Build the real ClipForge web app in `frontend/`. It replaces the quick demo page in `backend/static/index.html`, which already shows the whole flow working. Open http://localhost:8000 while the backend runs to try it, and use it as the reference for behavior, not for code.
+Build the real ClipForge web app in `frontend/`. (Done in PRs #10 to #14. It replaced the old one file demo page, and FastAPI now serves the build at http://localhost:8000.)
 
 ## What the app does
 
@@ -50,7 +50,7 @@ With that, `fetch("/jobs/...")` and clip URLs like `/jobs/<id>/clips/1` work as 
 * Then poll `GET /jobs/{id}` about once a second: show the step list for the mode (6 steps for AI, 3 for manual), a progress bar from `step / total_steps`, the backend's `message`, and the elapsed time.
 * `queued`: say it is waiting for another video to finish.
 * `failed`: show `error` and a button back to the upload screen that **keeps** the chosen file and times, so the user can fix them.
-* Put the job ID in the URL (for example `/jobs/:id`), so a refresh or a shared link opens the same job. If the job returns 404 (the server restarted), say so and offer a new upload.
+* Put the job ID in the URL (`/job/:id`, not `/jobs/:id`, because `/jobs` is the API and a refresh there would show raw JSON), so a refresh or a shared link opens the same job. If the job returns 404 (the server restarted), say so and offer a new upload.
 
 ### 3. Results
 * One card per clip: a `<video>` player, the time range in the original video (like 7:10 to 7:40), the score as a small badge (AI mode only, `score` is `null` in manual mode), and a Download button (`<a href={clip.url} download>`).
