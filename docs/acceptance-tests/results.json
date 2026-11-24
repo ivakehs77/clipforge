@@ -1,0 +1,182 @@
+{
+  "ranAt": "2026-11-24T19:33:02.893Z",
+  "seconds": 202,
+  "passed": 29,
+  "failed": 0,
+  "results": [
+    {
+      "test": "AT1",
+      "check": "upload screen shows both modes and the server is online",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "the chosen video shows its name, size, and length",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "the job page shows the steps while the job runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "3 clips are made",
+      "ok": true,
+      "detail": "starts at 430, 859, 1417 s"
+    },
+    {
+      "test": "AT1",
+      "check": "every clip is 30 s and has a score",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "a Top pick badge is shown once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "clip cards show a quote of what is said",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT1",
+      "check": "the download is named after the video and the time range",
+      "ok": true,
+      "detail": "gta_clip1_7m10s_to_7m40s.mp4"
+    },
+    {
+      "test": "AT1",
+      "check": "a refresh on the job page shows the results again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "the Manual Clip tab shows start and end boxes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "a bad time shows a message and Start stays disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "an end past the video shows a message before any upload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "valid times turn Start on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "one 60 s clip from 0:20 to 1:20, without a score",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT2",
+      "check": "the manual card has no score badge",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT3",
+      "check": "a pasted link turns Start on without a file",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT3",
+      "check": "a link job starts with a Downloading video step (7 steps)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT3",
+      "check": "the link job finishes with clips named after the video title",
+      "ok": true,
+      "detail": "Best GTA V Clips of All time...😭 (part 4).mp4"
+    },
+    {
+      "test": "AT4",
+      "check": "a text file is refused next to the drop area",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT4",
+      "check": "a broken video ends in the failed screen with a clear message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT4",
+      "check": "the failed step is marked and Back to upload is offered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT4",
+      "check": "a second job waits as Queued while the first runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT4",
+      "check": "the queued job runs after the first one",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT6",
+      "check": "the upload screen fits a 375 px phone (no sideways scrolling)",
+      "ok": true,
+      "detail": "375 px"
+    },
+    {
+      "test": "AT5",
+      "check": "recent jobs lists the jobs started in this browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT5",
+      "check": "the badge says Server offline and the screen warns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT5",
+      "check": "after a restart an old job says it no longer exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "AT5",
+      "check": "recent jobs marks forgotten jobs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "all",
+      "check": "no uncaught errors in the page",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
