@@ -22,7 +22,10 @@ export interface Job {
   /** 32 hex characters. */
   id: string
   mode: Mode
+  /** "upload" for a file, "link" for a video link (one extra "Downloading video" step first). Missing on old jobs means "upload". */
+  source?: 'upload' | 'link'
   status: JobStatus
+  /** The file name, or for a link the video's title plus ".mp4". */
   filename: string
   num_clips: number
   /** 0 means not started. AI mode has 6 steps, manual mode has 3. */

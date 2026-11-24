@@ -86,7 +86,7 @@ export default function JobPage() {
     </div>
   )
 
-  const names = stepNames(job.mode, job.total_steps)
+  const names = stepNames(job.mode, job.total_steps, job.source)
   const percent = job.status === 'done' ? 100 : (job.step / job.total_steps) * 100
   const steps = <StepList names={names} step={job.step} status={job.status} />
   const common = {

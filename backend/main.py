@@ -26,6 +26,8 @@ from pipeline.find_highlights import CLIP_LENGTH, clock
 from pipeline.find_highlights import TOTAL_STEPS as AI_STEPS
 from pipeline.manual_clip import TOTAL_STEPS as MANUAL_STEPS
 
+from .video_links import LinkError, check_link, download_video
+
 ROOT = Path(__file__).resolve().parent.parent
 JOBS_DIR = ROOT / "jobs"
 FRONTEND_DIST = ROOT / "frontend" / "dist"  # made by: cd frontend && npm run build
@@ -48,6 +50,7 @@ def public(job):
     return {
         "id": job["id"],
         "mode": job["mode"],
+        "source": job["source"],
         "status": job["status"],
         "filename": job["filename"],
         "num_clips": job["num_clips"],
@@ -74,10 +77,20 @@ def process(job_id):
     job = jobs[job_id]
     job["status"] = "running"
 
+    # Link jobs have one extra step first (downloading), so the pipeline's steps move up by one.
+    offset = 1 if job["source"] == "link" else 0
+
     def on_progress(step, total, message):
-        job["step"], job["total_steps"], job["message"] = step, total, message
+        job["step"], job["total_steps"], job["message"] = step + offset, total + offset, message
 
     try:
+        if job["source"] == "link":
+            job["step"], job["message"] = 1, "Downloading the video"
+
+            def on_percent(percent, part):
+                job["message"] = f"Downloading the video ({percent:.0f}%)"
+
+            job["video_path"] = str(download_video(job["url"], job["job_dir"], on_percent))
         if job["mode"] == "manual":
             clips = [make_clip(job["video_path"], job["start"], job["end"], job["clips_dir"], on_progress=on_progress)]
         else:
@@ -93,6 +106,9 @@ def process(job_id):
         ]
         job["status"] = "done"
         job["message"] = f"Finished, made {len(clips)} clip{'' if len(clips) == 1 else 's'}"
+    except LinkError as e:
+        job["status"] = "failed"
+        job["error"] = str(e)
     except subprocess.CalledProcessError:
         traceback.print_exc()
         job["status"] = "failed"
@@ -120,20 +136,28 @@ def download_name(job, number):
 
 @app.post("/jobs", status_code=201)
 def create_job(
-    file: UploadFile = File(...),
+    file: UploadFile | None = File(None),
+    url: str = Form(""),
     mode: str = Form("ai"),
     num_clips: int = Form(3),
     start: str = Form(""),
     end: str = Form(""),
 ):
-    """Upload a video and start a job.
+    """Start a job from an uploaded video (`file`) or a video link (`url`), not both.
 
     mode "ai": the model picks num_clips highlight clips.
     mode "manual": cut exactly from start to end (times like 4:00, 04:00, or 1:04:00).
     """
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in VIDEO_TYPES:
-        raise HTTPException(400, f"Upload a video file ({', '.join(sorted(VIDEO_TYPES))})")
+    url = url.strip()
+    if file is not None and url:
+        raise HTTPException(400, "Upload a file or paste a link, not both")
+    if file is None and not url:
+        raise HTTPException(400, "Upload a video file or paste a video link")
+    suffix = ""
+    if file is not None:
+        suffix = Path(file.filename or "").suffix.lower()
+        if suffix not in VIDEO_TYPES:
+            raise HTTPException(400, f"Upload a video file ({', '.join(sorted(VIDEO_TYPES))})")
     if mode not in ("ai", "manual"):
         raise HTTPException(400, 'mode must be "ai" or "manual"')
 
@@ -155,37 +179,54 @@ def create_job(
 
     job_id = uuid.uuid4().hex
     job_dir = JOBS_DIR / job_id
-    job_dir.mkdir(parents=True)
-    video_path = job_dir / f"input{suffix}"
-    with open(video_path, "wb") as f:
-        shutil.copyfileobj(file.file, f, length=16 * 1024 * 1024)
 
-    if mode == "manual":
+    if url:
+        # Look the video up now (a few seconds), so a bad link fails before a job starts.
         try:
-            duration = video_duration(str(video_path))
-        except (subprocess.CalledProcessError, ValueError):
-            shutil.rmtree(job_dir)
-            raise HTTPException(400, "FFmpeg could not read this video. Check that it is a valid video file.")
-        if end_sec > duration:
-            shutil.rmtree(job_dir)
-            raise HTTPException(400, f"This video is only {clock(duration)} long, so the end time must be {clock(duration)} or earlier")
+            info = check_link(url)
+        except LinkError as e:
+            raise HTTPException(400, str(e))
+        duration = info["duration"]
+        filename = f"{info['title']}.mp4"
+        video_path = None  # downloaded by the worker
+        job_dir.mkdir(parents=True)
+    else:
+        job_dir.mkdir(parents=True)
+        video_path = job_dir / f"input{suffix}"
+        with open(video_path, "wb") as f:
+            shutil.copyfileobj(file.file, f, length=16 * 1024 * 1024)
+        filename = file.filename
+        duration = None
+        if mode == "manual":
+            try:
+                duration = video_duration(str(video_path))
+            except (subprocess.CalledProcessError, ValueError):
+                shutil.rmtree(job_dir)
+                raise HTTPException(400, "FFmpeg could not read this video. Check that it is a valid video file.")
+
+    if mode == "manual" and end_sec > duration:
+        shutil.rmtree(job_dir)
+        raise HTTPException(400, f"This video is only {clock(duration)} long, so the end time must be {clock(duration)} or earlier")
 
     jobs[job_id] = {
         "id": job_id,
         "mode": mode,
+        "source": "link" if url else "upload",
         "status": "queued",
-        "filename": file.filename,
+        "filename": filename,
         "num_clips": num_clips if mode == "ai" else 1,
         "start": start_sec,
         "end": end_sec,
         "step": 0,
-        "total_steps": AI_STEPS if mode == "ai" else MANUAL_STEPS,
+        "total_steps": (AI_STEPS if mode == "ai" else MANUAL_STEPS) + (1 if url else 0),
         "message": "Waiting for the worker",
         "created_at": now(),
         "finished_at": None,
         "error": None,
         "clips": [],
-        "video_path": str(video_path),
+        "url": url or None,
+        "job_dir": str(job_dir),
+        "video_path": str(video_path) if video_path else None,
         "clips_dir": str(job_dir / "clips"),
     }
     worker.submit(process, job_id)

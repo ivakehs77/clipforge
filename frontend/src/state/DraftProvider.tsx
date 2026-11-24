@@ -7,7 +7,7 @@ export default function DraftProvider({ children }: { children: ReactNode }) {
   const api = useMemo<DraftApi>(() => ({
     draft,
     update: (patch) => setDraft((d) => ({ ...d, ...patch })),
-    clearFile: () => setDraft((d) => ({ ...d, file: null, start: '', end: '' })),
+    clearFile: () => setDraft((d) => ({ ...d, file: null, url: '', start: '', end: '' })),
   }), [draft])
 
   return <DraftContext.Provider value={api}>{children}</DraftContext.Provider>
