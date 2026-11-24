@@ -77,6 +77,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `.github/workflows/tests.yml` | CI on every PR: `pytest`, and `uml` (fails when `docs/uml/class-diagram.md` is out of date) |
 | `docs/uml/class-diagram.md` | UML class diagrams, generated from the code by `python docs/uml/generate_uml.py`. Run it after adding, renaming, or removing functions, classes, or imports |
 | `docs/uml/statecharts.md` | Statecharts (written by hand): a job on the server, the job page, the upload screen. Update them when states change |
+| `prompts/` | Course deliverable: the Module of Thought (MoT) prompts, one per module (`01` to `15`, plan then implement then verify), the implementation guide (`README.md`), and `session-log.md` with every real prompt from the session |
 
 Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
 
