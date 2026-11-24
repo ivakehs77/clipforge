@@ -4,12 +4,15 @@ import type { Mode } from '../api/types.ts'
 import ClipCountField from '../components/ClipCountField.tsx'
 import FileDrop from '../components/FileDrop.tsx'
 import ModeTabs from '../components/ModeTabs.tsx'
+import ProgressCard from '../components/ProgressCard.tsx'
 import { panelId, tabId } from '../components/modePanel.ts'
 import TimeField from '../components/TimeField.tsx'
 import { useUploadJob } from '../hooks/useUploadJob.ts'
 import { useVideoLength } from '../hooks/useVideoLength.ts'
 import { buildJobForm } from '../lib/buildJobForm.ts'
 import { checkRange } from '../lib/clipRange.ts'
+import { TITLES } from '../lib/steps.ts'
+import { formatFileSize } from '../lib/time.ts'
 import { useDraft } from '../state/draft.ts'
 import '../styles/upload.css'
 
@@ -64,10 +67,32 @@ export default function UploadPage() {
     if (job) navigate(`/job/${job.id}`, { state: { justUploaded: true } })
   }
 
-  const startLabel =
-    upload.state.phase === 'uploading' ? `Uploading ${upload.state.percent}%`
-    : upload.state.phase === 'processing' ? 'Processing upload'
-    : COPY[draft.mode].button
+  // Closing the tab during an upload would lose it, so ask first.
+  useEffect(() => {
+    if (!busy) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [busy])
+
+  if (busy && draft.file) {
+    const uploading = upload.state.phase === 'uploading'
+    const percent = upload.state.phase === 'uploading' ? upload.state.percent : 100
+    return (
+      <ProgressCard
+        title={TITLES[draft.mode]}
+        subtitle={draft.file.name}
+        pill={{ label: uploading ? 'Uploading' : 'Processing', tone: 'running' }}
+        percent={percent}
+        active
+        message={uploading ? `Uploading ${percent}% of ${formatFileSize(draft.file.size)}` : 'Processing upload: the server is saving and checking your video'}
+      >
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={upload.cancel}>Cancel upload</button>
+        </div>
+      </ProgressCard>
+    )
+  }
 
   return (
     <form className="card" onSubmit={submit} noValidate>
@@ -114,7 +139,7 @@ export default function UploadPage() {
             <ClipCountField value={draft.numClips} disabled={busy} onChange={(numClips) => update({ numClips })} />
           )}
 
-          <button type="submit" className="btn start" disabled={!canStart}>{startLabel}</button>
+          <button type="submit" className="btn start" disabled={!canStart}>{COPY[draft.mode].button}</button>
         </div>
 
         {blocker && !busy && <p className="hint">{blocker}</p>}

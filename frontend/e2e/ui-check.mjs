@@ -3,6 +3,7 @@
 //   npm run check:ui                              mock API, needs no backend (run `npm run mock:sample` once first)
 //   npm run check:ui -- --real --video ../x.mp4   real backend on port 8000 and a real video
 //   npm run check:ui -- --only manual             only scenarios whose name has "manual"
+//   npm run check:ui -- --real --only restart --job-id <id>   after restarting the backend, check that an old job is gone
 //
 // Exit code 0 means every scenario passed and nothing bad showed up in the console.
 
@@ -16,6 +17,7 @@ const real = args.includes('--real')
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const only = option('--only')
 const video = option('--video')
+const jobId = option('--job-id')
 
 if (real && !video) {
   console.error('--real needs a real video: npm run check:ui -- --real --video path/to/video.mp4')
@@ -40,9 +42,11 @@ let failed = 0
 
 console.log(`${real ? 'Real backend' : 'Mock API'}: ${selected.length} scenarios at ${app.url}\n`)
 for (const scenario of selected) {
+  // Every mock scenario starts with an empty mock (like a freshly started backend).
+  if (!real) await fetch(`${app.url}/jobs/__restart`, { method: 'POST' })
   const { page, context, problems, stats } = await newPage(browser, app, { viewport: scenario.viewport })
   try {
-    await scenario.run({ page, app, stats, video })
+    await scenario.run({ page, app, stats, video, jobId })
     if (problems.length) throw new Error(`the browser reported problems:\n    ${problems.join('\n    ')}`)
     console.log(`  PASS  ${scenario.name}${stats.expected4xx ? `  (${stats.expected4xx} expected 4xx)` : ''}`)
   } catch (e) {

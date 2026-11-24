@@ -203,7 +203,7 @@ Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job
 | `bad` | Manual mode only: 400 "FFmpeg could not read this video" |
 | anything else | A quick normal run |
 
-**Browser check.** `npm run check:ui` starts the dev server with the mock API, opens the app in a headless Chrome (the one already installed on your computer, nothing is downloaded), clicks through the screens, and fails if anything shows up that you would only see in the browser console. It needs `npm run mock:sample` once. To check against the real backend, start it and run `npm run check:ui -- --real --video path/to/video.mp4` (this runs a real job). Add `--only some words` to run only the checks whose name has those words. The checks are in `frontend/e2e/scenarios/`.
+**Browser check.** `npm run check:ui` starts the dev server with the mock API, opens the app in a headless Chrome (the one already installed on your computer, nothing is downloaded), clicks through the screens, and fails if anything shows up that you would only see in the browser console. It needs `npm run mock:sample` once. To check against the real backend, start it and run `npm run check:ui -- --real --video path/to/video.mp4` (this runs a real job). Add `--only some words` to run only the checks whose name has those words. (The real check that an old job is gone after a backend restart also needs `--job-id` of a job from before the restart.) The checks are in `frontend/e2e/scenarios/`.
 
 Like the real backend, the mock runs one job at a time, so a second upload waits as `queued`. The pretend video is 35:46 long. `POST /jobs/__restart` makes the mock forget every job, like a backend restart.
 

@@ -14,16 +14,16 @@ export function useUploadJob() {
   const [state, setState] = useState<UploadState>({ phase: 'idle' })
   const handle = useRef<UploadHandle | null>(null)
 
-  const cancel = useCallback(() => {
+  const stop = useCallback(() => {
     handle.current?.cancel()
     handle.current = null
   }, [])
 
-  useEffect(() => cancel, [cancel])
+  useEffect(() => stop, [stop])
 
   /** Resolves with the new job, or null when it failed (the message is in `state`) or was cancelled. */
   const start = useCallback(async (form: FormData): Promise<Job | null> => {
-    cancel()
+    stop()
     setState({ phase: 'uploading', percent: 0 })
     const upload = createJob(form, (p) => {
       setState(p.phase === 'uploading' ? { phase: 'uploading', percent: p.percent } : { phase: 'processing' })
@@ -39,7 +39,13 @@ export function useUploadJob() {
       setState({ phase: 'error', message: e instanceof ApiError ? e.message : 'The upload failed.' })
       return null
     }
-  }, [cancel])
+  }, [stop])
+
+  /** Stops an upload that is running and goes back to idle. */
+  const cancel = useCallback(() => {
+    stop()
+    setState({ phase: 'idle' })
+  }, [stop])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 
