@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { Link, Outlet } from 'react-router'
 import ConnectionBadge from './ConnectionBadge.tsx'
 
@@ -9,10 +10,17 @@ function BoltIcon({ size }: { size: number }) {
   )
 }
 
-/** The frame around every page: header, the page itself, footer. */
+/** The frame around every page: skip link, header, the page itself, footer. */
 export default function Layout() {
+  // A plain "#main" link would change the address, so move the focus ourselves.
+  const skip = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault()
+    document.getElementById('main')?.focus()
+  }
+
   return (
-    <main className="shell">
+    <div className="shell">
+      <a className="skip-link" href="#main" onClick={skip}>Skip to content</a>
       <header className="site-header">
         <Link to="/" className="brand">
           <span className="logo"><BoltIcon size={22} /></span>
@@ -23,8 +31,10 @@ export default function Layout() {
         </Link>
         <ConnectionBadge />
       </header>
-      <Outlet />
+      <main id="main" tabIndex={-1}>
+        <Outlet />
+      </main>
       <footer className="site-footer">ClipForge · CS 4398 · Texas State</footer>
-    </main>
+    </div>
   )
 }

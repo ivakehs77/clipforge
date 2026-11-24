@@ -2,7 +2,7 @@
 
 import { readFileSync, statSync } from 'node:fs'
 import {
-  assert, chooseFile, fakeVideo, JOB_URL, jobIdOf, openManualTab, overflow, SAMPLE_VIDEO, setTime, startAiJob, startButton, textOf,
+  assert, chosenFileName, chooseFile, fakeVideo, JOB_URL, jobIdOf, openManualTab, overflow, SAMPLE_VIDEO, setTime, startAiJob, startButton, textOf,
 } from '../helpers.mjs'
 
 /** Plays each clip for a moment, then seeks it. Returns what the browser saw. */
@@ -35,7 +35,7 @@ async function resultsFor(page, name, { manual = false } = {}) {
   await page.goto('/')
   if (manual) await openManualTab(page)
   await chooseFile(page, fakeVideo(name))
-  await page.getByText(name).waitFor()
+  await chosenFileName(page, name).waitFor()
   if (manual) {
     await setTime(page, 'Start', '0:10')
     await setTime(page, 'End', '0:40')

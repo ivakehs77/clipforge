@@ -5,14 +5,18 @@ import ClipCountField from '../components/ClipCountField.tsx'
 import FileDrop from '../components/FileDrop.tsx'
 import ModeTabs from '../components/ModeTabs.tsx'
 import ProgressCard from '../components/ProgressCard.tsx'
+import RecentJobs from '../components/RecentJobs.tsx'
 import { panelId, tabId } from '../components/modePanel.ts'
 import TimeField from '../components/TimeField.tsx'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import { useUploadJob } from '../hooks/useUploadJob.ts'
 import { useVideoLength } from '../hooks/useVideoLength.ts'
 import { buildJobForm } from '../lib/buildJobForm.ts'
 import { checkRange } from '../lib/clipRange.ts'
+import { rememberJob } from '../lib/recentJobs.ts'
 import { TITLES } from '../lib/steps.ts'
 import { formatFileSize } from '../lib/time.ts'
+import { useConnection } from '../state/connection.ts'
 import { useDraft } from '../state/draft.ts'
 import '../styles/upload.css'
 
@@ -46,6 +50,7 @@ export default function UploadPage() {
   const { draft, update } = useDraft()
   const navigate = useNavigate()
   const upload = useUploadJob()
+  const connection = useConnection()
   const length = useVideoLength(draft.file)
   const [touched, setTouched] = useState({ start: false, end: false })
   useIgnoreStrayDrops()
@@ -64,8 +69,13 @@ export default function UploadPage() {
     if (manual) setTouched({ start: true, end: true })
     if (!canStart) return
     const job = await upload.start(buildJobForm(draft))
-    if (job) navigate(`/job/${job.id}`, { state: { justUploaded: true } })
+    if (job) {
+      rememberJob(job)
+      navigate(`/job/${job.id}`, { state: { justUploaded: true } })
+    }
   }
+
+  useDocumentTitle(upload.state.phase === 'uploading' ? `Uploading ${upload.state.percent}%` : busy ? 'Processing upload' : null)
 
   // Closing the tab during an upload would lose it, so ask first.
   useEffect(() => {
@@ -95,6 +105,7 @@ export default function UploadPage() {
   }
 
   return (
+    <>
     <form className="card" onSubmit={submit} noValidate>
       <ModeTabs mode={draft.mode} onChange={(mode) => { update({ mode }); upload.reset() }} disabled={busy} />
 
@@ -146,7 +157,12 @@ export default function UploadPage() {
         {upload.state.phase === 'error' && (
           <div className="error-box" role="alert">{upload.state.message}</div>
         )}
+        {connection === 'offline' && upload.state.phase !== 'error' && (
+          <p className="notice warn" role="status">The server is not answering, so an upload will not work yet. It is checked again every few seconds.</p>
+        )}
       </div>
     </form>
+    <RecentJobs />
+    </>
   )
 }

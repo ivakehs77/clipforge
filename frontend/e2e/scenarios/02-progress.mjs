@@ -1,7 +1,7 @@
 // Progress screen checks (PR: progress page): upload progress, polling, steps, queued, failed, 404, refresh.
 
 import {
-  assert, chooseFile, fakeVideo, JOB_URL, jobIdOf, openManualTab, overflow, SAMPLE_VIDEO, setTime, startAiJob, startButton, textOf,
+  assert, chosenFileName, chooseFile, fakeVideo, JOB_URL, jobIdOf, openManualTab, overflow, SAMPLE_VIDEO, setTime, startAiJob, startButton, textOf,
 } from '../helpers.mjs'
 
 export const scenarios = [
@@ -50,7 +50,7 @@ export const scenarios = [
     async run({ page }) {
       await page.goto('/')
       await chooseFile(page, { name: 'slow-big.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(40 * 1024 * 1024, 1) })
-      await page.getByText('slow-big.mp4').waitFor()
+      await chosenFileName(page, 'slow-big.mp4').waitFor()
       await startButton(page).click()
       await page.getByText(/Uploading \d+% of 42 MB/).waitFor()
       assert.equal(await page.getByRole('progressbar').count(), 1)
@@ -70,12 +70,12 @@ export const scenarios = [
     async run({ page, app }) {
       await page.goto('/')
       await chooseFile(page, { name: 'cancel-me.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(40 * 1024 * 1024, 1) })
-      await page.getByText('cancel-me.mp4').waitFor()
+      await chosenFileName(page, 'cancel-me.mp4').waitFor()
       await startButton(page).click()
       await page.getByText(/Uploading \d+%/).waitFor()
       await page.getByRole('button', { name: 'Cancel upload' }).click()
       await startButton(page).waitFor()
-      await page.getByText('cancel-me.mp4').waitFor()
+      await chosenFileName(page, 'cancel-me.mp4').waitFor()
       assert.equal(await startButton(page).isDisabled(), false)
       await page.waitForTimeout(800) // the mock would only create the job once it had the whole file
       const jobs = await (await page.request.get(`${app.url}/jobs`)).json()
@@ -98,7 +98,7 @@ export const scenarios = [
       assert.equal(await page.locator('.steps li.done').count(), 1)
       assert.equal(await page.locator('.bar.active').count(), 0)
       await page.getByRole('button', { name: 'Back to upload' }).click()
-      await page.getByText('fail-clip.mp4').waitFor()
+      await chosenFileName(page, 'fail-clip.mp4').waitFor()
       assert.equal(new URL(page.url()).pathname, '/')
       assert.equal(await page.getByLabel('Start', { exact: true }).inputValue(), '1:00')
       assert.equal(await page.getByLabel('End', { exact: true }).inputValue(), '2:00')
@@ -112,7 +112,7 @@ export const scenarios = [
       const first = jobIdOf(page)
       await page.getByText(/Step \d of 6/).waitFor()
       await page.getByRole('link', { name: /ClipForge/ }).click() // back to upload, the file is still chosen
-      await page.getByText('sample.mp4').waitFor()
+      await chosenFileName(page, 'sample.mp4').waitFor()
       await startButton(page).click()
       await page.waitForURL((url) => JOB_URL.test(url.pathname) && !url.pathname.endsWith(first))
       await page.locator('.pill.queued').waitFor()
@@ -200,13 +200,13 @@ export const scenarios = [
       await page.goto('/')
       await page.getByText('Server online').waitFor()
       await chooseFile(page, { name: 'notes-renamed.mp4', mimeType: 'video/mp4', buffer: Buffer.from('this is only text, not a video\n'.repeat(50)) })
-      await page.getByText('notes-renamed.mp4').waitFor()
+      await chosenFileName(page, 'notes-renamed.mp4').waitFor()
       await startButton(page).click()
       await page.waitForURL(JOB_URL, { timeout: 30000 })
       await page.locator('.pill.failed').waitFor({ timeout: 120000 })
       await page.getByText('FFmpeg could not process this video. Check that it is a valid video file.').waitFor()
       await page.getByRole('button', { name: 'Back to upload' }).click()
-      await page.getByText('notes-renamed.mp4').waitFor()
+      await chosenFileName(page, 'notes-renamed.mp4').waitFor()
     },
   },
   {

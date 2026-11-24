@@ -5,7 +5,7 @@
   background: #0d0f16; border: 1px solid var(--border);
 }
 .tab {
-  flex: 1; appearance: none; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer;
+  flex: 1; min-height: 44px; appearance: none; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer;
   font: inherit; font-weight: 600; color: var(--muted); background: transparent; transition: color 0.15s, background 0.15s;
 }
 .tab:hover:not(:disabled) { color: var(--text); }
@@ -54,7 +54,7 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.3
 .time-field { flex: 1; min-width: 0; }
 .time-field label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
 .time-field input {
-  width: 100%; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
+  width: 100%; min-height: 44px; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
   background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none;
 }
 .time-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25); }
@@ -62,6 +62,13 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.3
 .time-field input:disabled { opacity: 0.6; }
 .to { color: var(--muted); padding-top: 37px; }
 
+
+@media (pointer: coarse) {
+  input[type="range"] { height: 8px; }
+  input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+  .count { padding: 8px 0; }
+}
 
 @media (max-width: 480px) {
   .tab { padding: 10px 6px; font-size: 14px; white-space: nowrap; }

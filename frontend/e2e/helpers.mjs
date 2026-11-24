@@ -9,6 +9,9 @@ export const fakeVideo = (name = 'fake.mp4') => ({ name, mimeType: 'video/mp4', 
 
 export const startButton = (page) => page.locator('button.start')
 
+/** The name shown in the drop area (not the same name in Recent jobs). */
+export const chosenFileName = (page, name) => page.locator('.drop .file-name', { hasText: name })
+
 export async function chooseFile(page, file) {
   await page.getByTestId('file-input').setInputFiles(file)
 }
@@ -42,7 +45,7 @@ export const overflow = (page) => page.evaluate(() => document.documentElement.s
 export async function startAiJob(page, file = SAMPLE_VIDEO, label = 'sample.mp4') {
   await page.goto('/')
   await chooseFile(page, file)
-  await page.getByText(label).waitFor()
+  await chosenFileName(page, label).waitFor()
   await startButton(page).click()
   await page.waitForURL(JOB_URL)
 }
