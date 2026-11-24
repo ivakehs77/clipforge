@@ -8,5 +8,6 @@ pandas==3.1.1
 scikit-learn==1.9.1
 joblib==1.6.0
 yt-dlp==2026.10.26
+yt-dlp-ejs==0.8.0  # solves YouTube's download challenge (needs Node.js or Deno), used for video links
 mlx-whisper==0.4.3; sys_platform == "darwin" and platform_machine == "arm64"
 -r backend/requirements.txt
