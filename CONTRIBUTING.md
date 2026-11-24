@@ -25,7 +25,7 @@ If you need a change in someone else's folder (for example the frontend needs a 
      * Mac: `brew tap homebrew-ffmpeg/ffmpeg` then `brew install homebrew-ffmpeg/ffmpeg/ffmpeg` (the normal Homebrew FFmpeg does not have libass)
      * Windows: `winget install Gyan.FFmpeg`
      * Check it: `ffmpeg -filters` should list `subtitles`
-   * Node.js 20 or newer (only for the frontend): `brew install node` or `winget install OpenJS.NodeJS.LTS`
+   * Node.js 20.19 or newer (only for the frontend, Vite needs at least 20.19): `brew install node` or `winget install OpenJS.NodeJS.LTS`
    * Claude Code
 3. **Get the code and the Python packages**
    ```
@@ -84,6 +84,10 @@ git checkout feature/upload-page
 git merge main
 ```
 If Git reports a **conflict**, it means two people changed the same lines. Open the file, look for the `<<<<<<<`, `=======`, and `>>>>>>>` markers, keep the right version (or both), delete the markers, then `git add` the file and `git commit`. Ask the other person if you are not sure which version is right. Claude Code can also walk you through it.
+
+### Stacked PRs (one PR built on top of another)
+
+Sometimes PR 2 needs the code from PR 1, so PR 2 is opened against PR 1's branch instead of `main`. Merge them in order, and **before** you delete PR 1's branch, point PR 2 at `main`: on PR 2 click **Edit** next to the title and change the base branch to `main` (or run `gh pr edit 2 --base main`). If you delete the base branch first, GitHub closes PR 2 instead of moving it, and it has to be reopened by restoring the branch.
 
 ## Rules
 
