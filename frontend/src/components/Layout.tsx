@@ -2,10 +2,13 @@ import type { MouseEvent } from 'react'
 import { Link, Outlet } from 'react-router'
 import ConnectionBadge from './ConnectionBadge.tsx'
 
-function BoltIcon({ size }: { size: number }) {
+/** A clip between in and out marks, like on an editing timeline. */
+function ClipMark({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="1.75" y="3.75" width="20.5" height="16.5" rx="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M7.5 8H6v8h1.5M16.5 8H18v8h-1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10.5 9.3v5.4l4.3-2.7z" fill="#e0a245" />
     </svg>
   )
 }
@@ -23,7 +26,7 @@ export default function Layout() {
       <a className="skip-link" href="#main" onClick={skip}>Skip to content</a>
       <header className="site-header">
         <Link to="/" className="brand">
-          <span className="logo"><BoltIcon size={22} /></span>
+          <span className="logo"><ClipMark size={28} /></span>
           <span>
             <span className="brand-name">ClipForge</span>
             <span className="tagline">AI highlight clips for gameplay videos</span>
