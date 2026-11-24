@@ -112,9 +112,11 @@ def write_captions(clip_audio, length, srt_path):
 
 
 def cut_with_captions(video_path, start, length, srt_path, out_path):
-    """Cut length seconds of video_path from start and burn in the captions."""
+    """Cut length seconds of video_path from start and burn in the captions (if anyone speaks)."""
+    # A clip with no speech has an empty caption file, and FFmpeg's subtitles filter cannot open those.
+    captions = ["-vf", f"subtitles={srt_path}"] if os.path.getsize(srt_path) > 0 else []
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", video_path,
-                    "-t", str(length), "-vf", f"subtitles={srt_path}",
+                    "-t", str(length), *captions,
                     *VIDEO_CODEC, "-c:a", "aac", out_path], check=True)
 
 
