@@ -99,6 +99,7 @@ def process(job_id):
         job["clips"] = [
             {
                 "start": float(c["start"]),
+                # run_pipeline gives "end" (shorter than CLIP_LENGTH for a very short video).
                 "end": float(c.get("end", c["start"] + CLIP_LENGTH)),
                 "score": float(c["score"]) if "score" in c else None,
                 "file": c["file"],
@@ -128,7 +129,15 @@ def caption_text(srt_path, limit=220):
         blocks = Path(srt_path).read_text(encoding="utf-8").strip().split("\n\n")
     except OSError:
         return ""
-    words = " ".join(b.split("\n", 2)[2] for b in blocks if b.count("\n") >= 2).split()
+    # Each block is: number, "start --> end", then the caption. Take only the lines after the time line,
+    # so a block with no caption can never pull the next block's number and time into the text.
+    lines = []
+    for block in blocks:
+        parts = block.strip("\n").split("\n")
+        at = next((i for i, line in enumerate(parts) if "-->" in line), None)
+        if at is not None:
+            lines += parts[at + 1:]
+    words = " ".join(lines).split()
     text = " ".join(words)
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
@@ -142,7 +151,11 @@ def time_label(seconds):
 
 def download_name(job, number):
     """For example gta_clip1_7m10s_to_7m40s.mp4."""
-    stem = re.sub(r"[^A-Za-z0-9]+", "_", Path(job["filename"] or "").stem).strip("_")[:40] or "video"
+    # Remove the extension by hand: Path().stem would treat a "/" in a video title ("GTA 24/7 cops") as a folder.
+    name = job["filename"] or ""
+    if Path(name).suffix.lower() in VIDEO_TYPES:
+        name = name[: -len(Path(name).suffix)]
+    stem = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")[:40] or "video"
     clip = job["clips"][number - 1]
     return f"{stem}_clip{number}_{time_label(clip['start'])}_to_{time_label(clip['end'])}.mp4"
 
@@ -249,7 +262,9 @@ def create_job(
 @app.get("/jobs")
 def list_jobs():
     """Every job since the server started, newest first."""
-    return [public(j) for j in sorted(jobs.values(), key=lambda j: j["created_at"], reverse=True)]
+    # The dict keeps jobs in the order they were made, so reversing it is newest first,
+    # even for two jobs made in the same second (created_at has no milliseconds).
+    return [public(j) for j in reversed(jobs.values())]
 
 
 @app.get("/jobs/{job_id}")
@@ -284,7 +299,8 @@ NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>ClipForge</title>
 @app.get("/{path:path}", include_in_schema=False)
 def frontend(path: str):
     """Serve the built React app: real files (like /assets/...) as they are, every page route as index.html."""
-    if path == "jobs" or path.startswith("jobs/"):
+    # A null byte (%00) cannot be in a file path, and resolve() below would crash on it.
+    if path == "jobs" or path.startswith("jobs/") or "\x00" in path:
         raise HTTPException(404, "Not found")
     index = FRONTEND_DIST / "index.html"
     if not index.exists():
