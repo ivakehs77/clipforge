@@ -30,7 +30,7 @@ How to work with anyone on the team:
 * `pip install -r requirements.txt` installs everything with pinned versions. The model file needs the same scikit-learn version (1.9.1).
 * FFmpeg must have libass for the `subtitles` filter. On Mac install it from the `homebrew-ffmpeg/ffmpeg` tap, because the default Homebrew FFmpeg does not have it. On Windows `winget install Gyan.FFmpeg`.
 * On Apple Silicon `requirements.txt` also installs mlx-whisper, which makes captions about 2x faster. Without it the pipeline still works with openai-whisper.
-* Frontend: Node.js 20 or newer.
+* Frontend: Node.js 20.19 or newer (Vite needs it).
 
 ## How the highlight model works
 1. **Labels:** YouTube "Most Replayed" heatmaps from 103 GTA videos (100 sections per video, 10,300 rows), collected with yt-dlp.
