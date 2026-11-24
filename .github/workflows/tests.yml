@@ -1,0 +1,44 @@
+# Runs the Python tests on every Pull Request (and on main after a merge).
+# No FFmpeg, Whisper models, or videos are needed: the tests use fakes.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The tests only need to read the code.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older run.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            backend/requirements.txt
+            tests/requirements.txt
+            .github/workflows/tests.yml
+
+      # First, so that openai-whisper does not pull in the CUDA (graphics card) build, which is several GB.
+      - name: Install CPU only PyTorch
+        run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install the project and the test tools
+        run: pip install -r requirements.txt -r tests/requirements.txt
+
+      - name: Run the tests
+        run: python -m pytest -ra --durations=5
