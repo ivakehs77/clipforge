@@ -67,6 +67,7 @@ def public(job):
                 "end": round(c["end"], 2),
                 "score": None if c["score"] is None else round(c["score"], 3),
                 "url": f"/jobs/{job['id']}/clips/{i}",
+                "text": c["text"],
             }
             for i, c in enumerate(job["clips"], 1)
         ],
@@ -101,6 +102,7 @@ def process(job_id):
                 "end": float(c.get("end", c["start"] + CLIP_LENGTH)),
                 "score": float(c["score"]) if "score" in c else None,
                 "file": c["file"],
+                "text": caption_text(Path(c["file"]).with_suffix(".srt")),
             }
             for c in clips
         ]
@@ -118,6 +120,17 @@ def process(job_id):
         job["status"] = "failed"
         job["error"] = f"{type(e).__name__}: {e}"
     job["finished_at"] = now()
+
+
+def caption_text(srt_path, limit=220):
+    """What is said in a clip, from its caption file, as one line (empty if nobody speaks)."""
+    try:
+        blocks = Path(srt_path).read_text(encoding="utf-8").strip().split("\n\n")
+    except OSError:
+        return ""
+    words = " ".join(b.split("\n", 2)[2] for b in blocks if b.count("\n") >= 2).split()
+    text = " ".join(words)
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
 
 def time_label(seconds):
