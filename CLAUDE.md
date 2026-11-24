@@ -73,6 +73,10 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `CONTRIBUTING.md` | How the team works together: setup, branches, PRs, reviews |
 | `docs/api.md` | Every backend endpoint with real example responses |
 | `docs/frontend-brief.md` | What the React frontend should do (Krish) |
+| `tests/` | pytest unit tests for the Model (`pipeline/`) and Controller (`backend/`), about 200, run in seconds with fakes for FFmpeg, Whisper, and the internet. `tests/README.md` maps them to MVC. Run `python -m pytest` |
+| `.github/workflows/tests.yml` | CI on every PR: `pytest`, and `uml` (fails when `docs/uml/class-diagram.md` is out of date) |
+| `docs/uml/class-diagram.md` | UML class diagrams, generated from the code by `python docs/uml/generate_uml.py`. Run it after adding, renaming, or removing functions, classes, or imports |
+| `docs/uml/statecharts.md` | Statecharts (written by hand): a job on the server, the job page, the upload screen. Update them when states change |
 
 Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
 
@@ -104,7 +108,7 @@ The pipeline uses two Whisper models on purpose:
 ## Folder structure
 Monorepo:
 ```
-training/   pipeline/   models/   backend/   frontend/ (Krish, in progress)   tests/ (Diego, planned)   docs/
+training/   pipeline/   models/   backend/   frontend/ (Krish)   tests/ (Diego)   docs/
 ```
 
 ## Team workflow
@@ -124,6 +128,6 @@ Full guide: `CONTRIBUTING.md`.
 7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model, skip cutscenes when picking AI highlights
    * **Cutscenes need a better signal (paused).** In `gta.mp4` and `test.mp4`, GTA V cutscenes fill the whole frame with no black bars, and the minimap is hidden (turned off, or covered by a webcam). So black bar checks (FFmpeg cropdetect) and HUD checks would not find them.
    * A good later option: a pretrained image model like CLIP that labels keyframes as "cutscene" or "gameplay" without training our own classifier. Reading only keyframes (`ffmpeg -skip_frame nokey`) takes about 4 s for the 35 minute `gta.mp4` (about one frame every 5 s, so about 4 per section).
-8. Tests, deployment, demo (tests and CI: Diego)
+8. Tests, deployment, demo (tests and CI: Diego, done in `tests/` with CI on every PR. Course deliverables are due for the presentation on Tue 2026-12-01: UML class diagram and statecharts are in `docs/uml/`)
    * Tests should run in seconds without downloading Whisper models or using big videos (for example `parse_time`, `caption_chunks`, `srt_time`, and the backend's error messages with FastAPI's `TestClient`). A GitHub Actions workflow runs them on every PR.
    * Tests check the code, they never change it. If a test finds a bug in `pipeline/` or `backend/`, tell Avi.
