@@ -190,6 +190,7 @@ Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job
 | `npm run lint` | Lint |
 | `npm run build` | Typecheck and build for production into `frontend/dist/` |
 | `npm run mock:sample` | Make the 2 second sample clip the mock serves (needs FFmpeg) |
+| `npm run check:ui` | Browser check: drives the app in a headless Chrome and fails on console errors, React warnings, uncaught errors, or failed requests (see below) |
 
 **Mock API.** `npm run dev:mock` (or `VITE_MOCK_API=1 npm run dev`) answers the 4 endpoints from `docs/api.md` with fake jobs, so you can test failures, 404s, and slow steps without waiting for Whisper. It only exists in the dev server. Run `npm run mock:sample` once first: finished jobs serve `frontend/mock/sample.mp4` as every clip. It is ignored by Git like all videos, and without it clip requests return a 404 with a hint. Any small file named like a video works as an upload. The start of the file name picks what happens:
 
@@ -201,6 +202,8 @@ Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job
 | `empty` | The job finishes `done` with no clips |
 | `bad` | Manual mode only: 400 "FFmpeg could not read this video" |
 | anything else | A quick normal run |
+
+**Browser check.** `npm run check:ui` starts the dev server with the mock API, opens the app in a headless Chrome (the one already installed on your computer, nothing is downloaded), clicks through the screens, and fails if anything shows up that you would only see in the browser console. It needs `npm run mock:sample` once. To check against the real backend, start it and run `npm run check:ui -- --real --video path/to/video.mp4` (this runs a real job). Add `--only some words` to run only the checks whose name has those words. The checks are in `frontend/e2e/scenarios/`.
 
 Like the real backend, the mock runs one job at a time, so a second upload waits as `queued`. The pretend video is 35:46 long. `POST /jobs/__restart` makes the mock forget every job, like a backend restart.
 

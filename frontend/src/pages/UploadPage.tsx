@@ -1,9 +1,127 @@
-// Placeholder. The upload screen (tabs, drop area, time checks) comes in the next PR.
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import type { Mode } from '../api/types.ts'
+import ClipCountField from '../components/ClipCountField.tsx'
+import FileDrop from '../components/FileDrop.tsx'
+import ModeTabs from '../components/ModeTabs.tsx'
+import { panelId, tabId } from '../components/modePanel.ts'
+import TimeField from '../components/TimeField.tsx'
+import { useUploadJob } from '../hooks/useUploadJob.ts'
+import { useVideoLength } from '../hooks/useVideoLength.ts'
+import { buildJobForm } from '../lib/buildJobForm.ts'
+import { checkRange } from '../lib/clipRange.ts'
+import { useDraft } from '../state/draft.ts'
+import '../styles/upload.css'
+
+const COPY: Record<Mode, { sub: string; button: string }> = {
+  ai: {
+    sub: 'The model listens for the loudest, most hyped moments and cuts them into captioned clips.',
+    button: 'Find highlights',
+  },
+  manual: {
+    sub: 'Type a start and end time to get exactly that part of the video, with word by word captions.',
+    button: 'Make clip',
+  },
+}
+
+/** Stops the browser from opening a video that is dropped next to the drop area. */
+function useIgnoreStrayDrops() {
+  useEffect(() => {
+    const stop = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
+    }
+    window.addEventListener('dragover', stop)
+    window.addEventListener('drop', stop)
+    return () => {
+      window.removeEventListener('dragover', stop)
+      window.removeEventListener('drop', stop)
+    }
+  }, [])
+}
+
 export default function UploadPage() {
+  const { draft, update } = useDraft()
+  const navigate = useNavigate()
+  const upload = useUploadJob()
+  const length = useVideoLength(draft.file)
+  const [touched, setTouched] = useState({ start: false, end: false })
+  useIgnoreStrayDrops()
+
+  const manual = draft.mode === 'manual'
+  const range = checkRange(draft.start, draft.end, length.state === 'known' ? length.seconds : null)
+  const busy = upload.state.phase === 'uploading' || upload.state.phase === 'processing'
+
+  let blocker: string | null = null
+  if (!draft.file) blocker = 'Choose a video to continue.'
+  else if (manual && !range.valid) blocker = 'Enter a valid start and end time to continue.'
+  const canStart = blocker === null && !busy
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault()
+    if (manual) setTouched({ start: true, end: true })
+    if (!canStart) return
+    const job = await upload.start(buildJobForm(draft))
+    if (job) navigate(`/job/${job.id}`, { state: { justUploaded: true } })
+  }
+
+  const startLabel =
+    upload.state.phase === 'uploading' ? `Uploading ${upload.state.percent}%`
+    : upload.state.phase === 'processing' ? 'Processing upload'
+    : COPY[draft.mode].button
+
   return (
-    <section className="card">
-      <h2>Upload a video</h2>
-      <p className="sub">The upload screen is coming in the next PR.</p>
-    </section>
+    <form className="card" onSubmit={submit} noValidate>
+      <ModeTabs mode={draft.mode} onChange={(mode) => { update({ mode }); upload.reset() }} disabled={busy} />
+
+      <div role="tabpanel" id={panelId} aria-labelledby={tabId(draft.mode)}>
+        <h2>Upload a video</h2>
+        <p className="sub">{COPY[draft.mode].sub}</p>
+
+        <FileDrop file={draft.file} length={length} disabled={busy} onFile={(file) => { update({ file }); upload.reset() }} />
+        {manual && draft.file && length.state === 'unknown' && (
+          <p className="note">This browser cannot read the length of this video, so the server checks your times instead.</p>
+        )}
+
+        <div className="options">
+          {manual ? (
+            <div className="times">
+              <div className="times-row">
+                <TimeField
+                  label="Start"
+                  placeholder="4:00"
+                  value={draft.start}
+                  error={touched.start ? range.startError : null}
+                  disabled={busy}
+                  onChange={(start) => update({ start })}
+                  onBlur={() => setTouched((t) => ({ ...t, start: true }))}
+                  onEnter={() => setTouched({ start: true, end: true })}
+                />
+                <span className="to" aria-hidden="true">to</span>
+                <TimeField
+                  label="End"
+                  placeholder="7:00"
+                  value={draft.end}
+                  error={touched.end ? range.endError : null}
+                  disabled={busy}
+                  onChange={(end) => update({ end })}
+                  onBlur={() => setTouched((t) => ({ ...t, end: true }))}
+                  onEnter={() => setTouched({ start: true, end: true })}
+                />
+              </div>
+              <p className="hint">Use minutes:seconds or hours:minutes:seconds, like 4:00, 04:00, or 1:04:00.</p>
+            </div>
+          ) : (
+            <ClipCountField value={draft.numClips} disabled={busy} onChange={(numClips) => update({ numClips })} />
+          )}
+
+          <button type="submit" className="btn start" disabled={!canStart}>{startLabel}</button>
+        </div>
+
+        {blocker && !busy && <p className="hint">{blocker}</p>}
+        {upload.state.phase === 'error' && (
+          <div className="error-box" role="alert">{upload.state.message}</div>
+        )}
+      </div>
+    </form>
   )
 }

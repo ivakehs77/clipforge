@@ -32,3 +32,28 @@ export function formatClock(totalSeconds: number): string {
 export function formatFileSize(bytes: number): string {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`
 }
+
+export type TimeCheck = { ok: true; seconds: number } | { ok: false; message: string }
+
+/**
+ * Checks one time the user typed and explains what is wrong, in words for the user.
+ * `label` is "start" or "end".
+ */
+export function checkTime(text: string, label: 'start' | 'end'): TimeCheck {
+  const typed = text.trim()
+  if (typed === '') return { ok: false, message: `Enter the ${label} time, like 4:00.` }
+  const seconds = parseTime(typed)
+  if (seconds !== null) return { ok: true, seconds }
+
+  const shown = typed.length > 12 ? `${typed.slice(0, 12)}…` : typed
+  const m = TIME_FORMAT.exec(typed)
+  if (m) {
+    return {
+      ok: false,
+      message: Number(m[3]) >= 60
+        ? `${shown} is not a real time: seconds go up to 59.`
+        : `${shown} is not a real time: minutes go up to 59 when there are hours.`,
+    }
+  }
+  return { ok: false, message: `${shown} is not a time. Use minutes:seconds like 4:00, or hours:minutes:seconds like 1:04:00.` }
+}
