@@ -138,7 +138,7 @@ Start the server from the project root:
 uvicorn backend.main:app --port 8000
 ```
 
-Open http://localhost:8000 for the web app (build it once first with `cd frontend && npm install && npm run build`). It has two tabs: **AI Highlights** (pick how many clips and let the model choose) and **Manual Clip** (type a start and end time like 4:00 to 7:00). Both cut clips with the same short word by word captions. Watch the progress, then play or download the clips. Downloads are named after the video and the time range, like `gta_clip1_7m10s_to_7m40s.mp4`. To work on the frontend itself, see "Frontend" below.
+Open http://localhost:8000 for the web app (build it once first with `cd frontend && npm install && npm run build`). It has two tabs: **AI Highlights** (pick how many clips and let the model choose) and **Manual Clip** (type a start and end time like 4:00 to 7:00). You can drop in a video file or **paste a video link** (YouTube, Twitch, and most video sites), and the server downloads it for you. Both modes cut clips with the same short word by word captions. Watch the progress, then play or download the clips. Downloads are named after the video and the time range, like `gta_clip1_7m10s_to_7m40s.mp4`. To work on the frontend itself, see "Frontend" below.
 
 Open http://localhost:8000/docs to try every endpoint in the browser.
 
@@ -156,6 +156,7 @@ Test it from a second terminal:
 ```
 curl -F "file=@gta.mp4" -F "num_clips=3" http://localhost:8000/jobs
 curl -F "file=@gta.mp4" -F "mode=manual" -F "start=4:00" -F "end=7:00" http://localhost:8000/jobs
+curl -F "url=https://www.youtube.com/watch?v=VIDEO_ID" -F "num_clips=3" http://localhost:8000/jobs
 curl http://localhost:8000/jobs/PASTE_JOB_ID
 curl -o clip_1.mp4 http://localhost:8000/jobs/PASTE_JOB_ID/clips/1
 ```

@@ -45,10 +45,11 @@ Every endpoint that returns a job returns this shape:
 |---|---|
 | `id` | Job ID (32 hex characters). Use it in the other URLs. |
 | `mode` | `"ai"` (the model picks the clips) or `"manual"` (one exact time range) |
+| `source` | `"upload"` (a file was uploaded) or `"link"` (the server downloads the video from a link) |
 | `status` | `"queued"`, `"running"`, `"done"`, or `"failed"` |
-| `filename` | Name of the uploaded file |
+| `filename` | Name of the uploaded file. For a link, the video's title plus `.mp4` |
 | `num_clips` | Clips asked for (always 1 in manual mode). AI mode can return fewer if the video is short. |
-| `step`, `total_steps` | Progress: step 0 means not started. AI mode has 6 steps, manual mode has 3. |
+| `step`, `total_steps` | Progress: step 0 means not started. AI mode has 6 steps, manual mode has 3. Link jobs have one more step first ("Downloading the video (45%)"), so 7 and 4. |
 | `message` | What is happening now, ready to show the user |
 | `created_at`, `finished_at` | UTC times in ISO format. `finished_at` is `null` until the job is done or failed. |
 | `error` | `null`, or a message to show the user when `status` is `"failed"` |
@@ -70,17 +71,20 @@ The `message` text can include details (like the video length), so show `message
 | 5 | Scoring every moment with the model | |
 | 6 | Making 3 clips (captions with Whisper small.en) | |
 
-Step 3 of AI mode takes most of the time (about 1 minute for a 35 minute video on an M4 Mac). A full AI job on that video takes about 80 seconds, and a 3 minute manual clip about 30 seconds.
+For link jobs every step above moves down by one, and step 1 is "Downloading the video" with the percent in `message`.
+
+Step 3 of AI mode takes most of the time (about 1 minute for a 35 minute video on an M4 Mac). A full AI job on that video takes about 80 seconds, and a 3 minute manual clip about 30 seconds. A link to an 11 minute YouTube video took about 1 minute in total (about 30 seconds of that is the download).
 
 ## Endpoints
 
-### `POST /jobs`: upload a video and start a job
+### `POST /jobs`: start a job from a video file or a video link
 
-Send `multipart/form-data`:
+Send `multipart/form-data` with **either** `file` **or** `url`:
 
 | Field | Required | Value |
 |---|---|---|
-| `file` | yes | The video. `.mp4`, `.mov`, `.mkv`, or `.webm` |
+| `file` | one of the two | The video. `.mp4`, `.mov`, `.mkv`, or `.webm` |
+| `url` | one of the two | A video link (YouTube, Twitch VODs, and most video sites yt-dlp supports). The server looks it up before answering (a few seconds), then downloads it as step 1. Plain web pages and local addresses are refused. |
 | `mode` | no | `"ai"` (default) or `"manual"` |
 | `num_clips` | AI mode | 1 to 10, default 3 |
 | `start`, `end` | manual mode | Times like `"4:00"`, `"04:00"`, or `"1:04:00"` |
@@ -93,12 +97,20 @@ Examples:
 ```
 curl -F "file=@gta.mp4" -F "num_clips=3" http://localhost:8000/jobs
 curl -F "file=@gta.mp4" -F "mode=manual" -F "start=4:00" -F "end=7:00" http://localhost:8000/jobs
+curl -F "url=https://www.youtube.com/watch?v=VIDEO_ID" -F "num_clips=3" http://localhost:8000/jobs
 ```
 
 Errors (all **400** with a message for the user, unless noted):
 
 | When | `detail` |
 |---|---|
+| Neither a file nor a link | `Upload a video file or paste a video link` |
+| Both a file and a link | `Upload a file or paste a link, not both` |
+| Link does not start with http(s) | `Paste a full video link that starts with https://` |
+| Link is not a public video (or a plain page, or a local address) | `Could not open this link. Check that it is a public video on a site like YouTube or Twitch.` |
+| Link is a playlist | `This link is a playlist. Paste the link of one video.` |
+| Link is a live stream | `Live streams cannot be clipped. Wait until the stream has ended and use the video link.` |
+| Link video longer than 3 hours | `This video is longer than 3 hours. Use a shorter video or cut it first.` |
 | Not a video file type | `Upload a video file (.mkv, .mov, .mp4, .webm)` |
 | Unknown mode | `mode must be "ai" or "manual"` |
 | `num_clips` out of range | `num_clips must be between 1 and 10` |
