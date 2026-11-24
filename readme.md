@@ -200,6 +200,7 @@ Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job
 | `slow` | Steps take about 10 seconds, and the upload answer is delayed |
 | `queue` | The job waits about 15 seconds as `queued` first |
 | `empty` | The job finishes `done` with no clips |
+| `short` | AI mode makes one clip fewer than asked for |
 | `bad` | Manual mode only: 400 "FFmpeg could not read this video" |
 | anything else | A quick normal run |
 

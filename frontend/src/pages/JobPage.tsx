@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { Job } from '../api/types.ts'
 import ProgressCard from '../components/ProgressCard.tsx'
+import ResultsView from '../components/ResultsView.tsx'
 import StepList from '../components/StepList.tsx'
 import { useJob } from '../hooks/useJob.ts'
 import { useNow } from '../hooks/useNow.ts'
@@ -105,16 +106,5 @@ export default function JobPage() {
     )
   }
 
-  // Done. The clip cards come in the results PR; for now just link to the clips.
-  return (
-    <ProgressCard {...common} pill={{ label: 'Done', tone: 'done' }} active={false} message={job.message}>
-      {steps}
-      <ul className="clip-links">
-        {job.clips.map((clip) => (
-          <li key={clip.number}><a href={clip.url}>Clip {clip.number}</a></li>
-        ))}
-      </ul>
-      <p className="hint">The clip cards come in the next PR.</p>
-    </ProgressCard>
-  )
+  return <ResultsView job={job} />
 }

@@ -13,6 +13,7 @@
 //   slow-*.mp4    steps take about 10 seconds, and the upload answer is delayed
 //   queue-*.mp4   the job waits about 15 seconds in "queued" before it starts
 //   empty-*.mp4   the job finishes "done" but with no clips
+//   short-*.mp4   AI mode makes one clip fewer than asked for (like a short video)
 //   bad-*.mp4     manual mode only: 400 "FFmpeg could not read this video..."
 //   (anything else) a quick, normal run
 //
@@ -44,6 +45,7 @@ interface Scenario {
   uploadDelayMs: number
   failAtStep: number | null
   noClips: boolean
+  oneFewer: boolean
   unreadable: boolean
 }
 
@@ -56,6 +58,7 @@ function scenarioFor(filename: string): Scenario {
     uploadDelayMs: slow ? 3_000 : 300,
     failAtStep: name.startsWith('fail') ? 2 : null,
     noClips: name.startsWith('empty'),
+    oneFewer: name.startsWith('short'),
     unreadable: name.startsWith('bad'),
   }
 }
@@ -123,7 +126,7 @@ const AI_STARTS = [430, 859.28, 1417.33, 1700.5, 210.1, 640, 1010.4, 1250, 1900.
 
 function makeClips(job: MockJob): Clip[] {
   if (job.scenario.noClips) return []
-  const count = job.mode === 'manual' ? 1 : job.numClips
+  const count = job.mode === 'manual' ? 1 : job.scenario.oneFewer ? Math.max(1, job.numClips - 1) : job.numClips
   return Array.from({ length: count }, (_, i) => {
     const number = i + 1
     const start = job.range ? job.range.start : AI_STARTS[i]
@@ -316,7 +319,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
 let warnedAboutSample = false
 
 /** The sample clip, with range support so seeking works in a <video>. */
-async function sendClip(req: IncomingMessage, res: ServerResponse) {
+async function sendClip(req: IncomingMessage, res: ServerResponse, number: number) {
   let clip: Buffer
   try {
     clip = await readFile(SAMPLE_CLIP_PATH)
@@ -330,6 +333,7 @@ async function sendClip(req: IncomingMessage, res: ServerResponse) {
   warnedAboutSample = false
 
   res.setHeader('Content-Type', 'video/mp4')
+  res.setHeader('Content-Disposition', `attachment; filename="clip_${number}.mp4"`) // like the real backend
   res.setHeader('Accept-Ranges', 'bytes')
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
   if (range && (range[1] || range[2])) {
@@ -393,7 +397,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       if (number < 1 || number > view.clips.length) {
         throw new HttpError(404, `This job has clips 1 to ${view.clips.length}`)
       }
-      return await sendClip(req, res)
+      return await sendClip(req, res, number)
     }
 
     throw new HttpError(path === '/jobs' || jobRoute || clipRoute ? 405 : 404, 'Not Found')
