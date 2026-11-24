@@ -3,11 +3,13 @@
 #
 # Run from the project root:
 #   uvicorn backend.main:app --port 8000
-# Then open http://localhost:8000/docs to try every endpoint in the browser.
+# Then open http://localhost:8000 for the web app (after `cd frontend && npm run build`)
+# or http://localhost:8000/docs to try every endpoint in the browser.
 #
 # Jobs are kept in memory, so they are forgotten when the server restarts.
 # Files are saved on disk in jobs/<job_id>/.
 
+import re
 import shutil
 import subprocess
 import traceback
@@ -17,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from pipeline import make_clip, parse_time, run_pipeline, video_duration
 from pipeline.find_highlights import CLIP_LENGTH, clock
@@ -26,7 +28,7 @@ from pipeline.manual_clip import TOTAL_STEPS as MANUAL_STEPS
 
 ROOT = Path(__file__).resolve().parent.parent
 JOBS_DIR = ROOT / "jobs"
-DEMO_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+FRONTEND_DIST = ROOT / "frontend" / "dist"  # made by: cd frontend && npm run build
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm"}
 MAX_CLIPS = 10
 
@@ -102,10 +104,18 @@ def process(job_id):
     job["finished_at"] = now()
 
 
-@app.get("/", include_in_schema=False)
-def demo_page():
-    """Simple demo web page (the real React frontend will replace it)."""
-    return FileResponse(DEMO_PAGE)
+def time_label(seconds):
+    """4:00 -> "4m00s", 1:04:00 -> "1h04m00s" (safe in file names, unlike ":")."""
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    return f"{h}h{m:02}m{s:02}s" if h else f"{m}m{s:02}s"
+
+
+def download_name(job, number):
+    """For example gta_clip1_7m10s_to_7m40s.mp4."""
+    stem = re.sub(r"[^A-Za-z0-9]+", "_", Path(job["filename"] or "").stem).strip("_")[:40] or "video"
+    clip = job["clips"][number - 1]
+    return f"{stem}_clip{number}_{time_label(clip['start'])}_to_{time_label(clip['end'])}.mp4"
 
 
 @app.post("/jobs", status_code=201)
@@ -206,4 +216,26 @@ def get_clip(job_id: str, number: int):
         raise HTTPException(409, f"Job is not finished yet (status: {job['status']})")
     if not 1 <= number <= len(job["clips"]):
         raise HTTPException(404, f"This job has clips 1 to {len(job['clips'])}")
-    return FileResponse(job["clips"][number - 1]["file"], media_type="video/mp4", filename=f"clip_{number}.mp4")
+    return FileResponse(job["clips"][number - 1]["file"], media_type="video/mp4", filename=download_name(job, number))
+
+
+# The React app (frontend/). Registered last, so the API routes above always win.
+NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>ClipForge</title>
+<body style="font-family:system-ui;background:#0a0b10;color:#e8eaf2;padding:40px">
+<h1>The web app is not built yet</h1>
+<p>Run <code>cd frontend &amp;&amp; npm install &amp;&amp; npm run build</code>, then refresh this page.</p>
+<p>The API is running: try <a style="color:#7c5cff" href="/docs">/docs</a>.</p></body>"""
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def frontend(path: str):
+    """Serve the built React app: real files (like /assets/...) as they are, every page route as index.html."""
+    if path == "jobs" or path.startswith("jobs/"):
+        raise HTTPException(404, "Not found")
+    index = FRONTEND_DIST / "index.html"
+    if not index.exists():
+        return HTMLResponse(NOT_BUILT, status_code=503)
+    file = (FRONTEND_DIST / path).resolve()
+    if path and file.is_file() and file.is_relative_to(FRONTEND_DIST.resolve()):
+        return FileResponse(file)
+    return FileResponse(index)

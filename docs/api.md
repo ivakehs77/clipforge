@@ -150,6 +150,8 @@ Example of a failed job:
 
 Returns the MP4 (`video/mp4`), `n` starts at 1. Supports range requests, so seeking in a `<video>` player works. Use `clips[].url` instead of building the URL yourself.
 
+The download name comes from the server (`Content-Disposition`): the uploaded file name with only letters and numbers kept, the clip number, and the time range, for example `GTA_V_Funny_Moments_3_clip1_7m10s_to_7m40s.mp4` (hours show as `1h04m00s`). A plain `<a href download>` uses it, so the frontend should not set its own name.
+
 | When | Status and `detail` |
 |---|---|
 | Unknown job | 404 `Job not found` |
@@ -160,6 +162,6 @@ Returns the MP4 (`video/mp4`), `n` starts at 1. Supports range requests, so seek
 
 Returns a list of job objects since the server started, newest first. Useful for a "recent jobs" page.
 
-### `GET /`
+### `GET /` and every other page address
 
-The old one file demo page (`backend/static/index.html`). It shows the full flow working, so it is a good reference while building the React app.
+The built React app from `frontend/dist` (run `cd frontend && npm run build` first). Real files like `/assets/...` and `/favicon.svg` are sent as they are, and every other address that does not start with `/jobs` (like `/job/<id>`) gets `index.html`, so a refresh on any page loads the app. Without a build, `/` answers **503** with a page that says how to build it. The API keeps working either way.
