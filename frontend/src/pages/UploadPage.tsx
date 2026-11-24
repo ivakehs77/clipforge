@@ -106,6 +106,15 @@ export default function UploadPage() {
 
   return (
     <>
+    <section className="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Turn hours of gameplay into <em>clips worth posting.</em></h1>
+      <p>Drop in a long video. ClipForge finds the moments viewers rewatch, cuts them into short clips, and adds captions. Or cut an exact part yourself.</p>
+      <ul className="hero-facts">
+        <li>Trained on 10,300 moments from 103 GTA videos</li>
+        <li>YouTube Most Replayed data</li>
+        <li>Word by word captions</li>
+      </ul>
+    </section>
     <form className="card" onSubmit={submit} noValidate>
       <ModeTabs mode={draft.mode} onChange={(mode) => { update({ mode }); upload.reset() }} disabled={busy} />
 
