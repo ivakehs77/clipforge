@@ -16,6 +16,9 @@ export default function ResultsView({ job }: { job: Job }) {
 
   const count = job.clips.length
   const manual = job.mode === 'manual'
+  // With 2 or more scored clips, mark the one the model rates highest.
+  const scored = job.clips.filter((c) => c.score !== null)
+  const topNumber = scored.length > 1 ? scored.reduce((best, c) => ((c.score ?? 0) > (best.score ?? 0) ? c : best)).number : null
   const took = job.finished_at ? formatClock(Math.max(0, (Date.parse(job.finished_at) - Date.parse(job.created_at)) / 1000)) : null
 
   let sub: string
@@ -51,7 +54,7 @@ export default function ResultsView({ job }: { job: Job }) {
         </div>
       ) : (
         <div className="grid">
-          {job.clips.map((clip) => <ClipCard key={clip.number} job={job} clip={clip} />)}
+          {job.clips.map((clip) => <ClipCard key={clip.number} job={job} clip={clip} top={clip.number === topNumber} />)}
         </div>
       )}
     </section>
