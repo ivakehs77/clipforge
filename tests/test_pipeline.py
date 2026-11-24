@@ -197,8 +197,6 @@ def test_very_short_video_works(twelve_second_job):
     assert (twelve_second_job["status"], len(twelve_second_job["clips"])) == ("done", 1)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="BUG: a video under 30 s gets a clip that says it ends at 30 s, after the video is over")
 def test_clip_of_a_very_short_video_ends_with_the_video(twelve_second_job):
     assert twelve_second_job["clips"][0]["end"] <= 12
 
