@@ -16,6 +16,8 @@ export interface Clip {
   score: number | null
   /** Relative URL of the MP4. Works in <video src> and <a download>. */
   url: string
+  /** What is said in the clip (from its captions), cut at about 220 characters. Empty if nobody speaks. */
+  text?: string
 }
 
 export interface Job {

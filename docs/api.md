@@ -57,6 +57,7 @@ Every endpoint that returns a job returns this shape:
 | `clips[].start`, `end` | Where the clip is in the original video, in seconds |
 | `clips[].score` | How strongly the model rates this moment (AI mode). `null` in manual mode. |
 | `clips[].url` | Relative URL of the MP4. Works directly in `<video src>` (seeking works) and in `<a download>`. |
+| `clips[].text` | What is said in the clip, from its captions, as one line cut at about 220 characters (ending in `…`). Empty string if nobody speaks. |
 
 ### The steps
 

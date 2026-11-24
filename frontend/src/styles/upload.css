@@ -1,11 +1,11 @@
 /* Upload screen */
 
 .tabs {
-  display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 24px; border-radius: 9px;
+  display: flex; width: fit-content; gap: 2px; padding: 4px; margin: 0 auto 26px; border-radius: 999px;
   background: var(--inset); border: 1px solid var(--border);
 }
 .tab {
-  min-height: 36px; appearance: none; border: 1px solid transparent; border-radius: 7px; padding: 6px 16px; cursor: pointer;
+  min-height: 36px; appearance: none; border: 1px solid transparent; border-radius: 999px; padding: 6px 20px; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 550; color: var(--muted); background: transparent; transition: color 0.15s, background 0.15s;
 }
 .tab:hover:not(:disabled) { color: var(--text); }
@@ -15,7 +15,7 @@
 
 .drop {
   appearance: none; display: block; width: 100%; font: inherit; color: var(--text);
-  border: 1px dashed var(--border-strong); border-radius: 10px; padding: 44px 16px; text-align: center; cursor: pointer;
+  border: 1px dashed var(--border-strong); border-radius: 16px; padding: 44px 16px; text-align: center; cursor: pointer;
   background: var(--inset); transition: border-color 0.15s, background 0.15s;
 }
 .drop:hover:not(:disabled), .drop.over { border-color: var(--muted); background: #121214; }
@@ -34,8 +34,8 @@
 .or { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; color: var(--faint); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .link-input {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px;
-  background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--muted);
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px;
+  background: var(--inset); border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted);
 }
 .link-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(224, 162, 69, 0.18); }
 .link-input input {
@@ -53,7 +53,7 @@
 .count { flex: 1; min-width: 220px; }
 .count label { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
 .count output { color: var(--text); font-weight: 600; font-family: var(--mono); }
-.start { align-self: flex-end; justify-content: center; min-width: 170px; }
+.start { align-self: flex-end; justify-content: center; min-width: 180px; min-height: 48px; font-size: 15px; }
 
 input[type="range"] {
   width: 100%; height: 4px; appearance: none; border-radius: 999px; outline: none; cursor: pointer;
@@ -72,7 +72,7 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 3px rgba(224, 162, 69, 0.3
 .time-field label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
 .time-field input {
   width: 100%; min-height: 42px; font: inherit; font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
-  background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 12px; outline: none;
+  background: var(--inset); border: 1px solid var(--border-strong); border-radius: 999px; padding: 9px 18px; outline: none;
 }
 .time-field input::placeholder { color: var(--faint); }
 .time-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(224, 162, 69, 0.18); }

@@ -81,7 +81,8 @@ def caption_chunks(words):
     if current:
         chunks.append(current)
     return [{"start": c[0]["start"], "end": c[-1]["end"],
-             "text": " ".join(w["word"].strip() for w in c)} for c in chunks]
+             # Whisper puts a space before each new word, but not inside one ("1" + ",037"), so join as is.
+             "text": "".join(w["word"] for w in c).strip()} for c in chunks]
 
 
 @lru_cache(maxsize=None)
