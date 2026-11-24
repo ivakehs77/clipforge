@@ -1,0 +1,4 @@
+# Extra packages for the tests only: pip install -r tests/requirements.txt
+# (install the main requirements.txt first)
+pytest==9.2.0
+httpx2==2.16.2  # FastAPI's TestClient needs it
