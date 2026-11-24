@@ -153,7 +153,7 @@ export const scenarios = [
       await page.goto('/')
       await page.locator('body').click({ position: { x: 2, y: 2 } }) // make sure the page has focus
       const order = []
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         await page.keyboard.press('Tab')
         order.push(await page.evaluate(() => {
           const el = document.activeElement
@@ -163,11 +163,12 @@ export const scenarios = [
           if (el.getAttribute('role') === 'tab') return 'tab'
           if (el.matches('.drop')) return 'drop area'
           if (el.id === 'num-clips') return 'clip count'
+          if (el.matches('.link-input input')) return 'video link'
           return el.tagName.toLowerCase()
         }))
       }
       // Only the selected tab is a tab stop (arrow keys move between tabs), and Start is skipped while it is disabled.
-      assert.deepEqual(order.filter((o) => o !== 'body').slice(0, 5), ['skip link', 'logo', 'tab', 'drop area', 'clip count'])
+      assert.deepEqual(order.filter((o) => o !== 'body').slice(0, 6), ['skip link', 'logo', 'tab', 'drop area', 'video link', 'clip count'])
     },
   },
   {

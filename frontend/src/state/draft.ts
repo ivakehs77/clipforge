@@ -9,6 +9,8 @@ import type { Mode } from '../api/types.ts'
  */
 export interface Draft {
   file: File | null
+  /** A video link (YouTube, Twitch, ...) instead of a file. Choosing one clears the other. */
+  url: string
   mode: Mode
   numClips: number
   /** What the user typed, like "4:00". */
@@ -16,7 +18,7 @@ export interface Draft {
   end: string
 }
 
-export const EMPTY_DRAFT: Draft = { file: null, mode: 'ai', numClips: 3, start: '', end: '' }
+export const EMPTY_DRAFT: Draft = { file: null, url: '', mode: 'ai', numClips: 3, start: '', end: '' }
 
 export interface DraftApi {
   draft: Draft

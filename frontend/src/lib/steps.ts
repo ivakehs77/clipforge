@@ -1,4 +1,4 @@
-import type { Mode } from '../api/types.ts'
+import type { Job, Mode } from '../api/types.ts'
 
 // Short names for the steps in docs/api.md. The server's own `message` has the
 // details (like the video length), so it is shown next to the progress bar.
@@ -8,8 +8,8 @@ const STEP_NAMES: Record<Mode, string[]> = {
 }
 
 /** The step names for a job. If the server ever has a different number of steps, fall back to "Step n". */
-export function stepNames(mode: Mode, totalSteps: number): string[] {
-  const names = STEP_NAMES[mode]
+export function stepNames(mode: Mode, totalSteps: number, source: Job['source'] = 'upload'): string[] {
+  const names = source === 'link' ? ['Downloading video', ...STEP_NAMES[mode]] : STEP_NAMES[mode]
   return names.length === totalSteps ? names : Array.from({ length: totalSteps }, (_, i) => `Step ${i + 1}`)
 }
 

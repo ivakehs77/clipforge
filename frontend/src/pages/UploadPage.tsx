@@ -11,7 +11,9 @@ import TimeField from '../components/TimeField.tsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import { useUploadJob } from '../hooks/useUploadJob.ts'
 import { useVideoLength } from '../hooks/useVideoLength.ts'
-import { buildJobForm } from '../lib/buildJobForm.ts'
+import { buildJobForm, isLikelyVideoLink } from '../lib/buildJobForm.ts'
+import LinkField from '../components/LinkField.tsx'
+import RotatingWord from '../components/RotatingWord.tsx'
 import { checkRange } from '../lib/clipRange.ts'
 import { rememberJob } from '../lib/recentJobs.ts'
 import { TITLES } from '../lib/steps.ts'
@@ -59,8 +61,10 @@ export default function UploadPage() {
   const range = checkRange(draft.start, draft.end, length.state === 'known' ? length.seconds : null)
   const busy = upload.state.phase === 'uploading' || upload.state.phase === 'processing'
 
+  const link = draft.file ? '' : draft.url.trim()
   let blocker: string | null = null
-  if (!draft.file) blocker = 'Choose a video to continue.'
+  if (!draft.file && !link) blocker = 'Choose a video or paste a link to continue.'
+  else if (link && !isLikelyVideoLink(link)) blocker = 'Paste a full video link to continue.'
   else if (manual && !range.valid) blocker = 'Enter a valid start and end time to continue.'
   const canStart = blocker === null && !busy
 
@@ -75,7 +79,7 @@ export default function UploadPage() {
     }
   }
 
-  useDocumentTitle(upload.state.phase === 'uploading' ? `Uploading ${upload.state.percent}%` : busy ? 'Processing upload' : null)
+  useDocumentTitle(link && busy ? 'Checking the link' : upload.state.phase === 'uploading' ? `Uploading ${upload.state.percent}%` : busy ? 'Processing upload' : null)
 
   // Closing the tab during an upload would lose it, so ask first.
   useEffect(() => {
@@ -84,6 +88,23 @@ export default function UploadPage() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [busy])
+
+  if (busy && link) {
+    return (
+      <ProgressCard
+        title={TITLES[draft.mode]}
+        subtitle={link}
+        pill={{ label: 'Checking', tone: 'running' }}
+        percent={5}
+        active
+        message="Checking the link: the server is looking the video up"
+      >
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={upload.cancel}>Cancel</button>
+        </div>
+      </ProgressCard>
+    )
+  }
 
   if (busy && draft.file) {
     const uploading = upload.state.phase === 'uploading'
@@ -107,6 +128,7 @@ export default function UploadPage() {
   return (
     <>
     <section className="hero" aria-labelledby="hero-title">
+      <p className="eyebrow"><span className="rec" aria-hidden="true" />ClipForge for <RotatingWord /></p>
       <h1 id="hero-title">Turn hours of gameplay into <em>clips worth posting.</em></h1>
       <p>Drop in a long video. ClipForge finds the moments viewers rewatch, cuts them into short clips, and adds captions. Or cut an exact part yourself.</p>
       <ul className="hero-facts">
@@ -122,9 +144,17 @@ export default function UploadPage() {
         <h2>Upload a video</h2>
         <p className="sub">{COPY[draft.mode].sub}</p>
 
-        <FileDrop file={draft.file} length={length} disabled={busy} onFile={(file) => { update({ file }); upload.reset() }} />
+        <FileDrop file={draft.file} length={length} disabled={busy} onFile={(file) => { update({ file, url: '' }); upload.reset() }} />
         {manual && draft.file && length.state === 'unknown' && (
           <p className="note">This browser cannot read the length of this video, so the server checks your times instead.</p>
+        )}
+        <LinkField
+          value={draft.url}
+          disabled={busy}
+          onChange={(url) => { update(url.trim() ? { url, file: null } : { url }); upload.reset() }}
+        />
+        {manual && link && (
+          <p className="note">The server checks your times against the video's length when you start.</p>
         )}
 
         <div className="options">
