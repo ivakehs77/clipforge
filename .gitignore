@@ -16,3 +16,5 @@ frontend/dist/
 .env
 .env.*
 .pytest_cache/
+.venv/
+.venv-x64/
