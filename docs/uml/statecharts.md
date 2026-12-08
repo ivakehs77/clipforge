@@ -66,6 +66,12 @@ stateDiagram-v2
   end note
 ```
 
+<details><summary>Picture of this diagram (for viewers without Mermaid)</summary>
+
+![statechart-1-job-on-server](images/statechart-1-job-on-server.png)
+
+</details>
+
 | State | `status` in the API | `step` / `total_steps` |
 |---|---|---|
 | Queued | `queued` | 0 / 6 (AI), 0 / 3 (manual), one more for a link |
@@ -113,6 +119,12 @@ stateDiagram-v2
   end note
 ```
 
+<details><summary>Picture of this diagram (for viewers without Mermaid)</summary>
+
+![statechart-2-job-page](images/statechart-2-job-page.png)
+
+</details>
+
 ## 3. The upload screen
 
 The upload screen has two parallel parts (regions): what video the user picked, and which mode tab is open. Start only works when both are valid.
@@ -156,5 +168,11 @@ stateDiagram-v2
     because the upload would be lost.
   end note
 ```
+
+<details><summary>Picture of this diagram (for viewers without Mermaid)</summary>
+
+![statechart-3-upload-screen](images/statechart-3-upload-screen.png)
+
+</details>
 
 "Valid times" means both times look like `4:00`, `04:00`, or `1:04:00`, the end is after the start, and (when the browser can read the video's length) the end is not past the video. The server checks the same rules again.
