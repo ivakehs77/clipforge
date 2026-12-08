@@ -55,6 +55,12 @@ flowchart LR
     H --> FF
 ```
 
+<details><summary>Picture of this diagram (for viewers without Mermaid)</summary>
+
+![structure-mvc](uml/images/structure-mvc.png)
+
+</details>
+
 ### Folders and main files
 
 ```
@@ -115,6 +121,12 @@ sequenceDiagram
     View->>API: GET /jobs/<id>/clips/<n>
     API-->>View: gta_clip1_7m10s_to_7m40s.mp4
 ```
+
+<details><summary>Picture of this diagram (for viewers without Mermaid)</summary>
+
+![structure-job-flow](uml/images/structure-job-flow.png)
+
+</details>
 
 Step by step:
 

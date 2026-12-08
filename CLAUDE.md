@@ -77,6 +77,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `.github/workflows/tests.yml` | CI on every PR: `pytest`, and `uml` (fails when `docs/uml/class-diagram.md` is out of date) |
 | `docs/uml/class-diagram.md` | UML class diagrams, generated from the code by `python docs/uml/generate_uml.py`. Run it after adding, renaming, or removing functions, classes, or imports |
 | `docs/uml/statecharts.md` | Statecharts (written by hand): a job on the server, the job page, the upload screen. Update them when states change |
+| `docs/uml/images/` | PNG pictures of every Mermaid diagram (class diagrams, statecharts, structure), for viewers without Mermaid. Listed in `docs/uml/README.md`. Make a picture again when its diagram changes |
 | `docs/structure-and-algorithm.md` | Course deliverable: how the system is built (MVC, how a job moves through it) and how the highlight algorithm works, step by step |
 | `docs/acceptance-tests/` | Course deliverable: `run_acceptance.mjs` runs the real app in Chrome (AT1 to AT6) and saves a screenshot of every screen. `README.md` is the report. Run `node docs/acceptance-tests/run_acceptance.mjs --video gta.mp4` |
 | `prompts/` | Course deliverable: the Module of Thought (MoT) prompts: the master prompt (`00`), one per module (`01` to `15`, plan then implement then verify), the context files in `context/` (requirements, GUI mockups, MoT, MVC, and the prompt that generates the prompts), the implementation guide (`README.md`), and `session-log.md` with every real prompt from the session |
