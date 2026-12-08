@@ -2,6 +2,8 @@
 
 **MVC part:** tests for the Model and the Controller. **Became:** `tests/` (pytest), `.github/workflows/tests.yml`, `pytest.ini`. **Owner:** Diego.
 
+**Split by feature:** `14a-unit-tests-times.md`, `14b-unit-tests-captions.md`, `14c-unit-tests-pipeline-and-model.md`, `14d-unit-tests-controller.md`. The real prompts are in `session-log-diego.md`.
+
 ## Context
 `CLAUDE.md` (roadmap item 8: tests run in seconds, never download Whisper models, never change code), `CONTRIBUTING.md`.
 
