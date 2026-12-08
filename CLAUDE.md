@@ -79,7 +79,7 @@ The final model (`models/highlight_model_final.pkl`) excludes `position` on purp
 | `docs/uml/statecharts.md` | Statecharts (written by hand): a job on the server, the job page, the upload screen. Update them when states change |
 | `docs/structure-and-algorithm.md` | Course deliverable: how the system is built (MVC, how a job moves through it) and how the highlight algorithm works, step by step |
 | `docs/acceptance-tests/` | Course deliverable: `run_acceptance.mjs` runs the real app in Chrome (AT1 to AT6) and saves a screenshot of every screen. `README.md` is the report. Run `node docs/acceptance-tests/run_acceptance.mjs --video gta.mp4` |
-| `prompts/` | Course deliverable: the Module of Thought (MoT) prompts, one per module (`01` to `15`, plan then implement then verify), the implementation guide (`README.md`), and `session-log.md` with every real prompt from the session |
+| `prompts/` | Course deliverable: the Module of Thought (MoT) prompts: the master prompt (`00`), one per module (`01` to `15`, plan then implement then verify), the context files in `context/` (requirements, GUI mockups, MoT, MVC, and the prompt that generates the prompts), the implementation guide (`README.md`), and `session-log.md` with every real prompt from the session |
 
 Run all scripts from the project root, for example `python pipeline/find_highlights.py gta.mp4 3`. The training scripts use paths like `data/features.csv` relative to the root. The pipeline finds the model relative to its own file, so `run_pipeline` works from any folder.
 

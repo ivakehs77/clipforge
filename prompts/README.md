@@ -12,6 +12,21 @@ The numbered files in this folder are those prompts, one file per module, in the
 
 **Honest note:** these files were written at the end of the project from our real Claude Code session, our pull requests, and `CLAUDE.md`, in the MoT format taught in class. The work itself happened in one long session where Avi typed shorter prompts (see `session-log.md` for all 67 of them, exactly as typed) and the agent always answered with a plan before writing code. The signatures in these files match the code at the time they were written.
 
+## Master prompt and context files
+
+Like the course example (`MoTtutorial/PythonAcctMgr/Context`), the prompts start from a master prompt and a context folder:
+
+| File | What it is | Course example it matches |
+|---|---|---|
+| `00-master-prompt.md` | **Prompt 0**, the master context document in the six sections of the MoT template. Loaded before every increment | Master Prompt (Prompt 0) in `Module of Thought_instr.md` |
+| `context/promptForPromptGenClipForge.txt` | The prompt that tells the agent to **generate** the increment prompts `01` to `15` | `promptForPromptGenActMgr.txt` |
+| `context/ClipForgeReqPrompt.txt` | The requirements: what the system must do, the process, the implementation plan by MVC part, the acceptance tests | `AcctMgrReqPrompt.txt` |
+| `context/GUI_mockupsClipForge.md` | ASCII mockups of every screen and pop up | `GUI_mockupsAcntMgr.md` |
+| `context/MoT_instr_ClipForge.md` | How ClipForge applies MoT: the 15 increments, the critical checkpoints chosen a priori, the tracking matrix, the degradation protocol | `Module of Thought_instr.md` |
+| `context/MVC_ClipForge.md` | MVC as ClipForge uses it, with ASCII diagrams | `MVC_JohnHunt.md` |
+
+**Honest note:** like the increment prompts, these files were written at the end of the project from the real code, `CLAUDE.md`, and our session, in the format of the course example. During the project, `CLAUDE.md` played the role of the master prompt.
+
 ## Context given to every agent
 
 | File | What it tells the agent |
