@@ -1,0 +1,92 @@
+Requirements for ClipForge: AI highlight clips for gaming videos
+
+### Requirements ###
+
+Develop a web application that turns a long gameplay video (GTA V first) into short captioned clips, using the Model View Controller architecture, Python 3.11 for the Model and Controller, React with TypeScript for the View, and pytest for unit tests.
+
+The user gives the system a video in one of two ways:
+• Upload a video file (.mp4, .mov, .mkv, .webm) by drag and drop or a file picker. The screen shows the file name, size and length.
+• Paste a video link (YouTube, Twitch and other real video sites). The system checks the link before starting (title, length, not a playlist, not a live stream, at most 3 hours) and downloads the video as the first step of the job.
+
+The user picks one of two modes:
+• AI Highlights: choose how many clips (1 to 10, default 3). A trained model finds the moments viewers are most likely to rewatch.
+• Manual Clip: type a start and end time. Accept 4:00, 04:00 and 1:04:00. The system cuts exactly that range.
+
+On pressing the start button ("Find highlights" or "Make clip") the system creates a job and opens a job page with its own address (/job/<id>), so a refresh or a shared link opens the same job.
+
+The job page should show
+• the mode title ("Finding highlights" or "Making your clip") and the video name
+• the status: Queued, Running, Done or Failed
+• a progress bar and "Step n of N" with the server's message (6 steps for AI, 3 for manual, one more for a link job: "Downloading the video")
+• the list of steps with the finished ones checked
+• the elapsed time
+• a button "Upload another video" (the running job keeps going and the next one waits in line)
+
+When the job is done the page should show "Your clips are ready" and one card per clip with
+• a video player
+• the time range in the original video (for example 7:10 to 7:40)
+• the score (AI mode only) and a "Top pick" badge on the highest score
+• a quote of what is said in the clip
+• a Download button; the file is named after the video and the times, for example gta_clip1_7m10s_to_7m40s.mp4
+• a button "Clip another video"
+
+Every clip gets word by word captions burned in: about 3 to 5 words each, shown exactly when they are spoken. A pause over 0.8 s or the end of a sentence starts a new caption. A clip with no speech has no captions.
+
+Errors must give useful messages:
+• Manual times are checked in the browser before uploading AND on the server: a bad format ("4 is not a time"), minutes or seconds over 59, end before start, end past the video length ("This video is only 3:00 long"). The start button stays off until the times are valid.
+• A file that is not a video, or that FFmpeg cannot read, fails with a clear message and a "Back to upload" button that keeps the chosen file and times.
+• A bad link gets a plain message (playlist, live stream, too long, could not open).
+• If the server is offline the badge says "Server offline" and a warning explains uploads will not work.
+• If the server restarted and a job is gone the page says "This job no longer exists".
+
+The upload screen lists Recent jobs from this browser, and marks jobs that are no longer on the server.
+
+The app must work at phone width with no sideways scrolling.
+
+### The highlight model ###
+
+• Labels: YouTube "Most Replayed" heatmaps from 103 GTA videos, 100 sections per video, 10,300 rows (yt-dlp).
+• Sound features per section: loud_mean, loud_max, loud_std, loud_z, spikes (jumps over 6 dB between half second frames), change_prev.
+• Speech features per section (Whisper base): words_per_sec, talk_z, hype, laugh, exclaim, speech_ratio.
+• Model: scikit-learn GradientBoostingRegressor, 300 trees, depth 3, learning rate 0.05. No position feature, so it judges moments by content.
+• Evaluation: 5 fold GroupKFold by video. Metric: share of the model's top 5 sections per video that are in the real top 10 most replayed. Must clearly beat random (10.3%) and loudest (13.0%). Final: 26.8%.
+• MANDATORY: the pipeline's feature code must match the training feature code exactly (100 sections, 0.5 s frames, same formulas, same regexes, openai-whisper base with fp16=False).
+
+### Process ###
+
+1. Write the master context (CLAUDE.md) and the team rules (CONTRIBUTING.md) first, so every teammate's agent works from the same facts.
+2. Build the Model first: collect labels and features, train and compare models, then the pipeline that uses the model. The Model must be testable from the command line with no server and no GUI.
+3. Then the Controller: the FastAPI server with jobs, a worker, downloads and video links, documented in docs/api.md with real example responses.
+4. Then the View: the React app, built only against docs/api.md.
+5. Proceed in increments: plan (signatures and docstrings only), implement, test, then merge through a pull request reviewed by a teammate.
+6. Write unit tests for the Model and Controller with fakes for FFmpeg, Whisper and the internet, so they run in seconds. Run them on every pull request in GitHub Actions.
+7. Generate the UML class diagram from the code with a deterministic tool, and write the statecharts.
+8. Conduct acceptance tests in a real browser with screenshots of every screen; fix faults if found.
+
+### Implementation plan ###
+
+A) Model (training/, models/, pipeline/)
+1. training/collect_labels.py, collect_features.py, collect_speech.py: labels, sound features, speech features.
+2. training/train_model_v2.py: compare methods with GroupKFold and save models/highlight_model_final.pkl as {"model": ..., "features": [...]}.
+3. pipeline/find_highlights.py: run_pipeline(video_path, num_clips, output_dir, on_progress). Steps: extract audio, measure loudness, transcribe speech, measure sections, score moments, make clips. Skip the first and last 3%, keep picks 30 s apart, clips are 30 s and start 10 s before the peak.
+4. Captions: caption_chunks, write_captions, cut_with_captions (Whisper small.en with word timestamps, mlx-whisper on Apple Silicon; libx264 -preset superfast). Both modes use these helpers.
+5. pipeline/manual_clip.py: make_clip(video_path, start, end, output_dir, on_progress) and parse_time.
+6. on_progress(step, total_steps, message) is called at every step.
+
+B) Controller (backend/)
+1. backend/main.py: POST /jobs, GET /jobs/{id}, GET /jobs/{id}/clips/{n}, GET /jobs. Jobs in memory, files in jobs/<id>/, one worker thread runs one job at a time.
+2. backend/video_links.py: check_link and download_video with yt-dlp, generic extractor off so the server cannot be pointed at local addresses.
+3. Every address that does not start with /jobs serves the React build from frontend/dist.
+
+C) View (frontend/)
+1. React, Vite, TypeScript. The dev server proxies /jobs to port 8000 (the backend sends no CORS headers).
+2. UploadPage, JobPage (polls GET /jobs/{id} about once a second), ResultsView, NotFoundPage.
+3. Components for the mode tabs, the drop area, the link field, the clip count, the time fields, the step list, the clip cards and recent jobs.
+
+For acceptance testing:
+1. AI Highlights on gta.mp4 with 3 clips: 6 steps, 3 playable 30 s clips with scores, one Top pick, downloads named after the video.
+2. Manual Clip: bad times are caught before uploading; a valid range makes one clip with no score.
+3. A pasted link works instead of a file (7 steps, the first is the download).
+4. A file that is not a video fails with a clear message; a second job waits as Queued.
+5. Server offline and restart are explained to the user.
+6. The upload screen works at phone width.

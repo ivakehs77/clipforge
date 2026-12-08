@@ -1,0 +1,29 @@
+### CRITICAL REQUIREMENTS ###
+You are a senior software architect and an expert Python and TypeScript programmer.
+
+CRITICAL: Create detailed Module of Thought prompts in the "prompts" dir for the Claude Code agent to build ClipForge, AI clipping software for gaming videos, according to the Model View Controller architectural style, as described in the attached files ClipForgeReqPrompt.txt, GUI_mockupsClipForge.md, MoT_instr_ClipForge.md, MVC_ClipForge.md
+CRITICAL: Start with Prompt 0, the master context document (prompts/00-master-prompt.md), that every later prompt loads first
+CRITICAL: Create a prompt to create the MVC project structure, the team rules (CLAUDE.md, CONTRIBUTING.md) and the pinned Python dependencies (requirements.txt, scikit-learn 1.9.1)
+CRITICAL: Create a separate prompt for each module: training data, model training, highlight pipeline, captions and cutting, manual clip (Model); jobs API, video links, serving the app and downloads (Controller); React setup and API client, upload screen, job page and results, visual design (View); unit tests; UML and statecharts
+CRITICAL: Every prompt has two stages. Stage 1 asks only for a module plan: function signatures with a one line docstring, no bodies. Stage 2 implements the plan. Then a Verify section lists what must pass before the next prompt
+CRITICAL: Mark the CRITICAL checkpoints a priori (feature code that must match training, the model metric, the job worker, the link downloader), each with its risk, failure indicators and rollback
+
+
+### In each prompt use: ###
+
+Sandwich Method: Critical requirements placed at beginning and end of each prompt
+
+Attention Anchoring: Explicit "MANDATORY" and "CRITICAL" directives throughout
+
+Visual Emphasis: Strategic use of bold text, code blocks, and structured formatting
+
+Clear Delimiters: Distinct sections with ### headers and code block separators
+
+Selective Context: Only the files relevant to that module (for example docs/api.md for the frontend prompts, training/collect_speech.py for the pipeline prompts)
+
+Quantitative Verification: Every Verify section names numbers to check (tests passing, the top 5 in top 10 score, clip lengths, step counts)
+
+Each prompt must maintain the essential context window optimization principles while ensuring all critical implementation details receive proper emphasis through strategic positioning and visual formatting techniques.
+
+### CRITICAL REMINDER ###
+MANDATORY: one module per prompt, plan before code, verify before the next prompt, a new branch and a pull request for every prompt, never commit to main.
