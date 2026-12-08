@@ -10,7 +10,7 @@ The numbered files in this folder are those prompts, one file per module, in the
 4. **Verify:** what must pass before the next prompt.
 5. **From the real session:** the prompt that started this work in our Claude Code session, and the pull request it became.
 
-**Honest note:** these files were written at the end of the project from our real Claude Code session, our pull requests, and `CLAUDE.md`, in the MoT format taught in class. The work itself happened in one long session where Avi typed shorter prompts (see `session-log.md` for all 67 of them, exactly as typed) and the agent always answered with a plan before writing code. The signatures in these files match the code at the time they were written.
+**Honest note:** these files were written at the end of the project from our real Claude Code session, our pull requests, and `CLAUDE.md`, in the MoT format taught in class. The work itself happened in one long session where Avi typed shorter prompts (see `session-log.md` for all 67 of them, exactly as typed; Diego's prompts for the tests, CI, and UML are in `session-log-diego.md`) and the agent always answered with a plan before writing code. The signatures in these files match the code at the time they were written.
 
 ## Master prompt and context files
 
@@ -55,6 +55,10 @@ Like the course example (`MoTtutorial/PythonAcctMgr/Context`), the prompts start
 | 12 | `12-view-job-page-and-results.md` | View | `JobPage.tsx`, `useJob.ts`, `ResultsView.tsx` |
 | 13 | `13-view-visual-design.md` | View | the styles, logo, and headline |
 | 14 | `14-unit-tests.md` | tests | `tests/`, `.github/workflows/tests.yml` |
+| 14a | `14a-unit-tests-times.md` | tests (Model, Controller) | `tests/test_times.py` |
+| 14b | `14b-unit-tests-captions.md` | tests (Model, Controller) | `tests/test_captions.py` |
+| 14c | `14c-unit-tests-pipeline-and-model.md` | tests (Model) | `tests/test_pipeline.py` |
+| 14d | `14d-unit-tests-controller.md` | tests (Controller) | `tests/test_backend_errors.py`, `test_backend_jobs.py`, `test_video_links.py` |
 | 15 | `15-uml-and-statecharts.md` | docs | `docs/uml/` |
 
 ## Verification between steps

@@ -1,6 +1,6 @@
 # Session log: Avi's real prompts
 
-Every message Avi typed in the Claude Code session that built ClipForge, in order, exactly as typed (typos included). Times are UTC. The agent answered each big request with a plan first, then the code, then how to test it. The numbered files in this folder rewrite the main requests in Module of Thought form.
+Every message Avi typed in the Claude Code session that built ClipForge, in order, exactly as typed (typos included). Times are UTC. The agent answered each big request with a plan first, then the code, then how to test it. The numbered files in this folder rewrite the main requests in Module of Thought form. Diego's prompts (tests, CI, UML) are in `session-log-diego.md`.
 
 Shortened: long pasted text (an email, a Discord message, terminal output) is cut to its first line, the "Create PR" button's instruction block is one line, and the name of one app we looked at for design ideas is left out. Two messages were sent while the agent was working; they are listed at the time they arrived.
 
