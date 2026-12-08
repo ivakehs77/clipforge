@@ -131,6 +131,6 @@ Full guide: `CONTRIBUTING.md`.
 7. Improve the model: sound type detection (laughter, explosions, gunshots), more data, better Whisper model, skip cutscenes when picking AI highlights
    * **Cutscenes need a better signal (paused).** In `gta.mp4` and `test.mp4`, GTA V cutscenes fill the whole frame with no black bars, and the minimap is hidden (turned off, or covered by a webcam). So black bar checks (FFmpeg cropdetect) and HUD checks would not find them.
    * A good later option: a pretrained image model like CLIP that labels keyframes as "cutscene" or "gameplay" without training our own classifier. Reading only keyframes (`ffmpeg -skip_frame nokey`) takes about 4 s for the 35 minute `gta.mp4` (about one frame every 5 s, so about 4 per section).
-8. Tests, deployment, demo (tests and CI: Diego, done in `tests/` with CI on every PR. Course deliverables are due for the presentation on Tue 2026-12-01: UML class diagram and statecharts are in `docs/uml/`)
+8. Tests, deployment, demo (tests and CI: Diego, done in `tests/` with CI on every PR. UML class diagram and statecharts are in `docs/uml/`)
    * Tests should run in seconds without downloading Whisper models or using big videos (for example `parse_time`, `caption_chunks`, `srt_time`, and the backend's error messages with FastAPI's `TestClient`). A GitHub Actions workflow runs them on every PR.
    * Tests check the code, they never change it. If a test finds a bug in `pipeline/` or `backend/`, tell Avi.
