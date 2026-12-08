@@ -2,7 +2,7 @@
 
 **AI clipping software for gaming videos.** Give ClipForge a long gameplay video and it finds the best moments, cuts them into short clips, and adds captions automatically.
 
-Built for CS 4398 Software Engineering at Texas State University (Fall 2026).
+Built for CS 4398 Software Engineering at Texas State University (Fall 2026) by Avi (Abishek Puri), Krish, and Diego. The course deliverables (prompts, UML, statecharts, acceptance tests, unit tests) are listed in [Course deliverables](#course-deliverables).
 
 ## The idea
 
@@ -18,6 +18,9 @@ Clipping long streams and gameplay videos by hand takes hours. ClipForge does it
 | Full pipeline: video in, best clips out | ✅ Working |
 | Backend server (FastAPI) | ✅ Working (jobs in memory) |
 | Web app: upload, progress, download | ✅ Working (React) |
+| Paste a video link instead of uploading | ✅ Working (yt-dlp) |
+| Unit tests and CI on every pull request | ✅ Working (pytest, GitHub Actions) |
+| Acceptance tests with screenshots | ✅ 29 of 29 checks passed |
 | Prompt box ("find every police chase") | ⬜ Planned |
 | Vertical 9:16 clips for TikTok and Shorts | ⬜ Planned |
 
@@ -44,9 +47,15 @@ The final model ignores *where* a moment is in the video and predicts highlights
 
 ## Tech stack
 
-Python, FFmpeg, OpenAI Whisper, MLX Whisper (Apple Silicon, captions only), PyTorch (CUDA), scikit-learn, pandas, yt-dlp, FastAPI. Planned: React.
+Python, FFmpeg, OpenAI Whisper, MLX Whisper (Apple Silicon, captions only), PyTorch (CUDA), scikit-learn, pandas, yt-dlp, FastAPI, React, TypeScript, Vite. Tests: pytest and GitHub Actions.
 
 ## Working on ClipForge (team)
+
+| Person | Owns |
+|---|---|
+| Avi (Abishek Puri, project lead) | AI model, training, pipeline, backend: `training/`, `models/`, `pipeline/`, `backend/` |
+| Krish | React frontend: `frontend/` |
+| Diego | Unit tests and CI: `tests/`, `.github/`, and the UML class diagram generator |
 
 New to the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md): setup, branches, pull requests, and who owns which folder. The backend API is described in [docs/api.md](docs/api.md), and the React frontend plan is in [docs/frontend-brief.md](docs/frontend-brief.md).
 
@@ -60,6 +69,7 @@ cd clipforge
 python3.11 -m venv venv
 source venv/bin/activate        (Windows: .\venv\Scripts\activate)
 pip install -r requirements.txt
+pip install -r tests/requirements.txt     (only needed to run the tests)
 ```
 
 On a Mac with Apple Silicon this also installs MLX Whisper, which makes captions about 2x faster.
@@ -92,7 +102,10 @@ frontend/    React web app (see "Frontend" below)
 pipeline/    turns a video into captioned highlight clips
 training/    collects the dataset and trains the highlight model
 models/      the trained model used by the pipeline
-docs/        API reference and the frontend plan
+tests/       pytest unit tests for the Model and the Controller (see "Testing" below)
+.github/     GitHub Actions: runs the tests and the UML check on every pull request
+docs/        API reference, frontend plan, UML, statecharts, acceptance tests, structure and algorithm
+prompts/     Module of Thought prompts and the real session logs
 ```
 
 Run every script from the project root (the `clipforge` folder), not from inside these folders.
@@ -126,13 +139,7 @@ clips = run_pipeline("gta.mp4", num_clips=3, output_dir="output", on_progress=sh
 
 The backend runs the pipeline for you as a background job, so a web app can upload a video, show progress, and download the clips.
 
-Install the backend packages once (inside the venv):
-
-```
-pip install -r backend/requirements.txt
-```
-
-Start the server from the project root:
+The backend packages are already included in `requirements.txt`. Start the server from the project root:
 
 ```
 uvicorn backend.main:app --port 8000
@@ -144,7 +151,7 @@ Open http://localhost:8000/docs to try every endpoint in the browser.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /jobs` | Upload a video (form field `file`) and start a job. Returns the new job with its `id`. With `mode=ai` (default) the model picks `num_clips` clips (default 3). With `mode=manual` you get exactly the part from `start` to `end`, for example `start=4:00` and `end=7:00` (`04:00` and `1:04:00` work too) |
+| `POST /jobs` | Upload a video (form field `file`) or paste a link (form field `url`) and start a job. Returns the new job with its `id`. With `mode=ai` (default) the model picks `num_clips` clips (default 3). With `mode=manual` you get exactly the part from `start` to `end`, for example `start=4:00` and `end=7:00` (`04:00` and `1:04:00` work too) |
 | `GET /jobs/{id}` | Job status (`queued`, `running`, `done`, `failed`), current `step` out of `total_steps`, and `message` |
 | `GET /jobs/{id}/clips/{n}` | Download clip number `n` (starts at 1) once the job is `done` |
 | `GET /jobs` | All jobs since the server started, newest first |
@@ -211,6 +218,19 @@ Page addresses: `/` is the upload screen and `/job/:id` is a job. They are `/job
 
 Like the real backend, the mock runs one job at a time, so a second upload waits as `queued`. The pretend video is 35:46 long. `POST /jobs/__restart` makes the mock forget every job, like a backend restart.
 
+## Testing
+
+**Unit tests.** About 200 pytest tests in `tests/` check the Model (`pipeline/` and the trained model) and the Controller (`backend/`). They run in seconds, because FFmpeg, Whisper, and the internet are replaced with fakes, while the trained model is the real one. One test, `test_features_match_training`, runs the real training scripts and the pipeline on the same audio and checks that all 12 features match. [tests/README.md](tests/README.md) maps every test file to its part of MVC.
+
+```
+pip install -r requirements.txt -r tests/requirements.txt
+python -m pytest
+```
+
+**CI.** [.github/workflows/tests.yml](.github/workflows/tests.yml) runs on every pull request: the unit tests (with CPU only PyTorch, to keep the install small), and a check that fails when [docs/uml/class-diagram.md](docs/uml/class-diagram.md) is out of date. After adding, renaming, or removing functions, classes, or imports, run `python docs/uml/generate_uml.py`.
+
+**Acceptance tests.** `node docs/acceptance-tests/run_acceptance.mjs --video gta.mp4` runs the real app in Chrome through AT1 to AT6 and saves a screenshot of every screen. The report is [docs/acceptance-tests/README.md](docs/acceptance-tests/README.md).
+
 ## Scripts
 
 | Script | What it does |
@@ -238,14 +258,30 @@ python training/train_model_v2.py
 
 `collect_features.py` and `collect_speech.py` can take a few hours. All of them can be stopped and rerun, and they continue where they left off.
 
+## Course deliverables
+
+| Deliverable | Where |
+|---|---|
+| Prompts (Module of Thought) | [prompts/](prompts/): master prompt `00`, prompts `01` to `15` (with `14a` to `14d` for the unit tests by feature), `context/`, and the guide [prompts/README.md](prompts/README.md) |
+| Real session logs | [prompts/session-log.md](prompts/session-log.md) (Avi) and [prompts/session-log-diego.md](prompts/session-log-diego.md) (Diego) |
+| Acceptance tests with screenshots | [docs/acceptance-tests/README.md](docs/acceptance-tests/README.md) |
+| UML class diagram | [docs/uml/class-diagram.md](docs/uml/class-diagram.md) (generated from the code by `docs/uml/generate_uml.py`) |
+| Statecharts | [docs/uml/statecharts.md](docs/uml/statecharts.md) |
+| Structure and algorithm | [docs/structure-and-algorithm.md](docs/structure-and-algorithm.md) |
+| API docs | [docs/api.md](docs/api.md), and the live docs at http://localhost:8000/docs |
+| Unit tests | [tests/](tests/) (see "Testing" above) |
+
+PNG pictures of every diagram are in [docs/uml/images/](docs/uml/images/).
+
 ## Roadmap
 
-1. Pipeline script: any video in, top clips with captions out
-2. FastAPI backend with a job queue for long videos
-3. React web app
-4. Prompt based clipping
-5. Vertical clips and caption styles
-6. Better model: sound type detection (laughter, explosions, gunshots) and more training data
+1. ✅ Pipeline script: any video in, top clips with captions out
+2. ✅ FastAPI backend with a job queue for long videos
+3. ✅ React web app
+4. ✅ Unit tests, CI, and acceptance tests
+5. ⬜ Prompt based clipping
+6. ⬜ Vertical clips and caption styles
+7. ⬜ Better model: sound type detection (laughter, explosions, gunshots), more training data, and skipping cutscenes
 
 
 ## Note
